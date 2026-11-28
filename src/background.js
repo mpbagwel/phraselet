@@ -1,4 +1,5 @@
-import { FEATURES, loadEnrichmentRuntime } from "./features.js";
+import { FEATURES } from "./features.js";
+import { createEnrichmentRuntime } from "./worker-enrichment.js";
 import { MAX_LIBRARY_BYTES, MAX_LIBRARY_CARDS, MAX_IMPORT_FILE_BYTES, prepareImportedCards, mergeImportedCards } from "./library.js";
 
 const MENU_ID = "phraselet-save-selection";
@@ -14,13 +15,7 @@ const MAX_TITLE_LENGTH = 300;
 const MAX_URL_LENGTH = 2048;
 let cardsMutationQueue = Promise.resolve();
 const storageMigrationPromise = migrateLegacyStorage();
-const enrichmentRuntimePromise = FEATURES.aiEnrichment
-  ? loadEnrichmentRuntime().then((module) => module?.createEnrichmentRuntime({
-    getCards,
-    getSettings,
-    patchCard
-  }) || null)
-  : Promise.resolve(null);
+const enrichmentRuntime = createEnrichmentRuntime({ getCards, getSettings, patchCard });
 
 chrome.storage.local.setAccessLevel({
   accessLevel: "TRUSTED_CONTEXTS"
@@ -70,6 +65,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (FEATURES.aiEnrichment && message?.type === "PHRASELET_ENRICH_CARD") {
     respondToMessage(enrichCard(message.cardId), sendResponse);
+    return true;
+  }
+
+  if (FEATURES.aiEnrichment && message?.type === "PHRASELET_CLEAR_EXPLANATION") {
+    respondToMessage(enrichmentRuntime.clearExplanation(message.cardId), sendResponse);
     return true;
   }
 
@@ -189,7 +189,7 @@ async function saveSelectionFromTab(tabId, fallback) {
     const existingCard = cards.find((card) => (
       cardIdentity(card.selectedText, card.sourceUrl) === cardIdentity(selectedText, sourceUrl)
     ));
-    const card = existingCard ? {
+    let card = existingCard ? {
       ...existingCard,
       contextText: contextText || existingCard.contextText || "",
       sourceTitle: sourceTitle || existingCard.sourceTitle || "",
@@ -205,7 +205,7 @@ async function saveSelectionFromTab(tabId, fallback) {
       note: "",
       tags: [],
       ai: {
-        status: FEATURES.aiEnrichment ? "pending" : "not_requested",
+        status: "not_requested",
         summary: "",
         contextMeaning: "",
         examples: [],
@@ -213,6 +213,9 @@ async function saveSelectionFromTab(tabId, fallback) {
         error: ""
       }
     };
+    if (enrichmentRuntime && existingCard && card.contextText !== existingCard.contextText) {
+      card = enrichmentRuntime.invalidateCard(card);
+    }
 
     return {
       cards: [card, ...cards.filter((candidate) => candidate.id !== card.id)],
@@ -227,9 +230,6 @@ async function saveSelectionFromTab(tabId, fallback) {
   });
 
   await setBadge("1");
-  if (FEATURES.aiEnrichment && !result.duplicate) {
-    enrichCard(result.cardId).catch(() => undefined);
-  }
   return result;
 }
 
@@ -420,9 +420,8 @@ function displayCaptureToast(message, tone) {
 }
 
 async function enrichCard(cardId) {
-  const runtime = await enrichmentRuntimePromise;
-  return runtime
-    ? runtime.enrichCard(cardId)
+  return enrichmentRuntime
+    ? enrichmentRuntime.enrichCard(cardId)
     : { ok: false, error: "Explanations are not available in this build." };
 }
 
@@ -616,10 +615,14 @@ async function updateCard({ cardId, changes }) {
     if (!existing) {
       throw new Error("This card was deleted — reopen the library to refresh");
     }
-    const updated = { ...existing, ...patch };
+    let updated = { ...existing, ...patch };
     if (cards.some((card) => card.id !== cardId
       && cardIdentity(card.selectedText, card.sourceUrl) === cardIdentity(updated.selectedText, updated.sourceUrl))) {
       throw new Error("That text is already saved from this page");
+    }
+    if (enrichmentRuntime && (cleanText(updated.selectedText) !== cleanText(existing.selectedText)
+      || cleanText(updated.contextText) !== cleanText(existing.contextText))) {
+      updated = enrichmentRuntime.invalidateCard(updated);
     }
     return {
       cards: [updated, ...cards.filter((card) => card.id !== cardId)],

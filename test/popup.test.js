@@ -4,7 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-function loadPopup(response = { ok: true, added: 1, updated: 0 }) {
+function loadPopup(response = { ok: true, added: 1, updated: 0 }, { aiEnrichment = false } = {}) {
   const elements = new Map();
   const messages = [];
   const writes = [];
@@ -12,14 +12,14 @@ function loadPopup(response = { ok: true, added: 1, updated: 0 }) {
     addEventListener() {},
     querySelector(selector) {
       if (!elements.has(selector)) elements.set(selector, {
-        addEventListener() {}, classList: { toggle() {}, remove() {} }, textContent: ""
+        listeners: {}, addEventListener(type, handler) { this.listeners[type] = handler; }, classList: { toggle() {}, remove() {} }, textContent: ""
       });
       return elements.get(selector);
     }
   };
   const context = vm.createContext({
     document, URL, Error, SyntaxError, setTimeout() {},
-    FEATURES: { aiEnrichment: false }, MAX_IMPORT_FILE_BYTES: 32 * 1024 * 1024,
+    FEATURES: { aiEnrichment }, MAX_IMPORT_FILE_BYTES: 32 * 1024 * 1024,
     chrome: {
       runtime: { async sendMessage(message) { messages.push(structuredClone(message)); return response; } },
       storage: { local: { async set(value) { writes.push(value); } } }
@@ -37,6 +37,40 @@ test("popup edits send only changed fields and never write a cached library", as
   await app.context.saveCardEdits({ dataset: { id: "one" }, elements: { namedItem: (name) => ({ value: values[name] }) } });
   assert.deepEqual(app.messages, [{ type: "PHRASELET_UPDATE_CARD", cardId: "one", changes: { note: "After" } }]);
   assert.deepEqual(app.writes, []);
+});
+
+test("contextual understanding labels generated text, previews the bounded payload, and escapes content", () => {
+  const app = loadPopup(undefined, { aiEnrichment: true });
+  const markup = app.context.renderCard({ id: "one", selectedText: "A phrase", contextText: "x".repeat(1500),
+    note: "My note", tags: [], ai: { status: "enriched", summary: '<img src=x onerror="bad()">', contextMeaning: "Meaning here.", examples: ["A generated example."] } });
+  assert.match(markup, /AI interpretation/);
+  assert.match(markup, /Text shared with the provider/);
+  assert.match(markup, /first 1,200 characters/);
+  assert.ok(markup.includes("x".repeat(1200) + "</p>"));
+  assert.match(markup, /Generated example/);
+  assert.match(markup, /Remove explanation/);
+  assert.match(markup, /&lt;img/);
+  assert.doesNotMatch(markup, /<img/);
+  const base = loadPopup();
+  assert.doesNotMatch(base.context.renderCard({ id: "one", selectedText: "A phrase", tags: [] }), /Understand|AI interpretation|data-action="enrich"/);
+});
+
+test("an explanation failure restores the request control and shows the error", async () => {
+  const app = loadPopup({ ok: false, error: "Provider unavailable." }, { aiEnrichment: true });
+  const button = { dataset: { action: "enrich", id: "one" }, disabled: false, textContent: "Explain in context" };
+  await app.elements.get("#cards").listeners.click({ target: { closest: () => button } });
+  assert.equal(button.disabled, false);
+  assert.equal(button.textContent, "Explain in context");
+  assert.deepEqual(app.messages, [{ type: "PHRASELET_ENRICH_CARD", cardId: "one" }]);
+  assert.equal(app.elements.get("#library-status").textContent, "Provider unavailable");
+});
+
+test("editing a phrase in the AI popup never requests enrichment", async () => {
+  const app = loadPopup(undefined, { aiEnrichment: true });
+  vm.runInContext('cards = [{id: "one", selectedText: "Before", contextText: "", sourceTitle: "", note: ""}]', app.context);
+  const values = { selectedText: "After", contextText: "", sourceTitle: "", note: "" };
+  await app.context.saveCardEdits({ dataset: { id: "one" }, elements: { namedItem: (name) => ({ value: values[name] }) } });
+  assert.deepEqual(app.messages, [{ type: "PHRASELET_UPDATE_CARD", cardId: "one", changes: { selectedText: "After" } }]);
 });
 
 test("popup import accepts backups above 5 MiB without resetting the full-backup reminder", async () => {

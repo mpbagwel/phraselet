@@ -293,11 +293,25 @@ cardsEl.addEventListener("click", async (event) => {
 
     if (FEATURES.aiEnrichment && action === "enrich") {
       button.disabled = true;
-      button.textContent = "Working";
-      await chrome.runtime.sendMessage({
-        type: "PHRASELET_ENRICH_CARD",
-        cardId: id
-      });
+      button.textContent = "Explaining…";
+      try {
+        const result = await chrome.runtime.sendMessage({
+          type: "PHRASELET_ENRICH_CARD",
+          cardId: id
+        });
+        if (!result?.ok) showLibraryStatus(result?.error || "Could not explain this phrase.", true);
+      } finally {
+        button.disabled = false;
+        button.textContent = "Explain in context";
+      }
+    }
+
+    if (FEATURES.aiEnrichment && action === "clear-explanation") {
+      await mutateLibrary({ type: "PHRASELET_CLEAR_EXPLANATION", cardId: id });
+    }
+
+    if (FEATURES.aiEnrichment && action === "explanation-settings") {
+      chrome.runtime.openOptionsPage();
     }
   } catch (error) {
     showLibraryStatus(error instanceof Error ? error.message : "Could not update the card", true);
@@ -393,8 +407,6 @@ async function saveCardEdits(form) {
     return;
   }
 
-  const explanationChanged = selectedText !== cleanText(card.selectedText)
-    || contextText !== cleanText(card.contextText);
   const editedFields = {
     selectedText,
     contextText,
@@ -406,13 +418,6 @@ async function saveCardEdits(form) {
     .filter(([field, value]) => value !== (card[field] || "")));
   await mutateLibrary({ type: "PHRASELET_UPDATE_CARD", cardId: card.id, changes });
   showLibraryStatus("Saved changes.");
-
-  if (FEATURES.aiEnrichment && explanationChanged) {
-    chrome.runtime.sendMessage({
-      type: "PHRASELET_ENRICH_CARD",
-      cardId: card.id
-    }).catch(() => undefined);
-  }
 }
 
 function toggleSelectionMode() {
@@ -784,7 +789,7 @@ function renderBulkActions(visibleCards) {
 function renderCard(card) {
   const ai = card.ai || {};
   const cardId = escapeAttribute(card.id);
-  const morePanelId = disclosureId(card.id, "more");
+  const understandPanelId = disclosureId(card.id, "understand");
   const relatedPanelId = disclosureId(card.id, "related");
   const contextPanelId = disclosureId(card.id, "context");
   const editPanelId = disclosureId(card.id, "edit");
@@ -798,15 +803,7 @@ function renderCard(card) {
   const statusBadge = status
     ? `<span class="status-badge status-${statusClass}">${escapeHtml(status)}</span>`
     : "";
-  const examples = FEATURES.aiEnrichment && Array.isArray(ai.examples) && ai.examples.length
-    ? `<ul class="examples">${ai.examples.map((example) => `<li>${escapeHtml(example)}</li>`).join("")}</ul>`
-    : "";
-  const relatedTerms = FEATURES.aiEnrichment && Array.isArray(ai.relatedTerms) && ai.relatedTerms.length
-    ? `<p class="terms">${ai.relatedTerms.map(escapeHtml).join(" / ")}</p>`
-    : "";
-  const enrichmentPanel = examples || relatedTerms
-    ? `<div id="${morePanelId}" class="card-disclosure-panel enrichment-details-content" data-panel-id="more" hidden>${examples}${relatedTerms}</div>`
-    : "";
+  const enrichmentPanel = FEATURES.aiEnrichment ? renderUnderstanding(card, understandPanelId) : "";
   const sourceUrl = safeSourceUrl(card.sourceUrl);
   const sourceLabel = cleanText(card.sourceTitle || hostnameFromUrl(sourceUrl));
   const source = sourceUrl
@@ -845,17 +842,14 @@ function renderCard(card) {
         ${statusBadge}
       </div>
       ${note}
-      ${FEATURES.aiEnrichment && ai.summary ? `<p class="card-summary" data-card-details>${escapeHtml(ai.summary)}</p>` : ""}
-      ${FEATURES.aiEnrichment && ai.contextMeaning ? `<p class="context-meaning" data-card-details>${escapeHtml(ai.contextMeaning)}</p>` : ""}
       ${tags}
-      ${FEATURES.aiEnrichment && ai.error ? `<p class="error-text" data-card-details>${escapeHtml(ai.error)}</p>` : ""}
       <div class="card-disclosures" data-card-details>
         <div class="card-disclosure-controls">
           ${context ? renderDisclosureControl("context", "Context", contextPanelId) : ""}
           ${renderDisclosureControl("edit", "Edit", editPanelId)}
           <button class="add-tag-toggle" data-action="toggle-tag-editor" data-id="${cardId}" type="button" aria-expanded="${tagEditorOpen}" aria-controls="${tagFormId}"><span class="disclosure-symbol" aria-hidden="true">${tagEditorOpen ? "−" : "+"}</span>Add tag</button>
           ${relatedPhrases ? renderDisclosureControl("related", "Related", relatedPanelId) : ""}
-          ${enrichmentPanel ? renderDisclosureControl("more", "More", morePanelId) : ""}
+          ${enrichmentPanel ? renderDisclosureControl("understand", "Understand", understandPanelId) : ""}
         </div>
         <div class="card-disclosure-panels">
           ${context}
@@ -868,12 +862,43 @@ function renderCard(card) {
       <footer class="card-footer" data-card-details>
         <div>${source}</div>
         <div class="card-actions">
-          ${FEATURES.aiEnrichment ? `<button data-action="enrich" data-id="${cardId}" type="button">Explain</button>` : ""}
           <button data-action="toggle-archive" data-id="${cardId}" type="button">${isArchived ? "Restore" : "Archive"}</button>
           <button class="delete-action" data-action="delete" data-id="${cardId}" type="button">Delete</button>
         </div>
       </footer>
     </article>
+  `;
+}
+
+function renderUnderstanding(card, panelId) {
+  const ai = card.ai || {};
+  const cardId = escapeAttribute(card.id);
+  const pending = ai.status === "pending";
+  const hasExplanation = Boolean(ai.summary || ai.contextMeaning || ai.examples?.length);
+  const phrase = cleanText(card.selectedText).slice(0, 500);
+  const savedContext = cleanText(card.contextText);
+  const context = savedContext === phrase ? "" : savedContext.slice(0, 1200);
+  const examples = Array.isArray(ai.examples) ? ai.examples : [];
+  return `
+    <section id="${panelId}" class="card-disclosure-panel understanding-panel" data-panel-id="understand" aria-label="Contextual understanding" hidden>
+      <p class="understanding-label">AI interpretation · May be mistaken</p>
+      ${ai.contextMeaning ? `<div><h3>Meaning here</h3><p>${escapeHtml(ai.contextMeaning)}</p></div>` : ""}
+      ${ai.summary ? `<div><h3>Plain meaning</h3><p>${escapeHtml(ai.summary)}</p></div>` : ""}
+      ${examples.length ? `<div><h3>Generated example${examples.length === 1 ? "" : "s"}</h3><ul class="examples">${examples.map((example) => `<li>${escapeHtml(example)}</li>`).join("")}</ul></div>` : ""}
+      ${!context ? '<p class="understanding-help">No surrounding context was saved. An explanation can cover general meaning only.</p>' : ""}
+      <details class="understanding-input"><summary>Text shared with the provider</summary>
+        <h3>Saved phrase</h3><p>${escapeHtml(phrase)}</p>
+        <h3>Saved context${savedContext.length > 1200 ? " (first 1,200 characters)" : ""}</h3><p>${context ? escapeHtml(context) : "No additional context."}</p>
+      </details>
+      <p class="understanding-help">Choosing ${hasExplanation ? "Explain again" : "Explain in context"} sends only this phrase and up to 1,200 characters of saved context to the configured AI provider. The explanation is saved on this device, separately from your note.</p>
+      ${ai.error ? `<p class="error-text" role="alert">${escapeHtml(ai.error)}</p>` : ""}
+      <p class="understanding-help" role="status">${pending ? "Explaining this phrase… You can close the popup and return later." : ""}</p>
+      <div class="understanding-actions">
+        <button data-action="enrich" data-id="${cardId}" type="button" ${pending ? "disabled" : ""}>${pending ? "Explaining…" : hasExplanation ? "Explain again" : "Explain in context"}</button>
+        ${pending || hasExplanation || ai.error ? `<button data-action="clear-explanation" data-id="${cardId}" type="button">${pending ? "Cancel explanation" : "Remove explanation"}</button>` : ""}
+        <button data-action="explanation-settings" type="button">AI settings</button>
+      </div>
+    </section>
   `;
 }
 
@@ -967,7 +992,7 @@ function renderCardEditor(card, cardId, panelId) {
 function renderDisclosureControl(panel, label, panelId) {
   const help = {
     edit: "Edit snippet, note, source title, and context",
-    more: "Show examples and related terms",
+    understand: "Show meaning in context and explanation controls",
     related: "Show cards with shared tags",
     context: "Show the surrounding text saved from the source"
   };

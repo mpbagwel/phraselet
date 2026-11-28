@@ -44,6 +44,16 @@ test("base and AI development packages enforce their capability boundaries", () 
   assert.equal(fs.existsSync(path.join(aiRoot, "src/backup.js")), true);
   assert.equal(fs.existsSync(path.join(aiRoot, "src/library.js")), true);
   assert.match(aiFeatures, /aiEnrichment: true/);
+  // Check the packaged imports. The background unit tests substitute this dependency.
+  for (const [root, manifest] of [[baseRoot, baseManifest], [aiRoot, aiManifest]]) {
+    assert.equal(manifest.background.type, "module");
+    const worker = read(path.join(root, manifest.background.service_worker));
+    assert.match(worker, /import \{ createEnrichmentRuntime \} from "\.\/worker-enrichment\.js"/);
+    assert.doesNotMatch(worker, /\bimport\s*\(/);
+  }
+  assert.match(read(path.join(aiRoot, "src/worker-enrichment.js")),
+    /^export \{ createEnrichmentRuntime \} from "\.\/enrichment\/background\.js";\s*$/);
+  assert.doesNotMatch(read(path.join(baseRoot, "src/worker-enrichment.js")), /\.\/enrichment\//);
   assert.equal(fs.existsSync(path.join(aiRoot, "src/enrichment/openai.js")), true);
   assert.equal(fs.existsSync(path.join(aiRoot, "src/enrichment/options.js")), true);
 });

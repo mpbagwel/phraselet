@@ -141,8 +141,10 @@ function loadBackground({
     .replace('import { EXPORT_SCHEMA_VERSION } from "./export.js";', 'const EXPORT_SCHEMA_VERSION = 3;')
     .replaceAll('export ', '')}\nglobalThis.__library = { MAX_LIBRARY_BYTES, MAX_LIBRARY_CARDS, MAX_IMPORT_FILE_BYTES, prepareImportedCards, mergeImportedCards };\n})();`, context);
   const runnableBackgroundSource = backgroundSource.replace(
-    'import { FEATURES, loadEnrichmentRuntime } from "./features.js";',
-    `const FEATURES = Object.freeze({ aiEnrichment: ${aiEnrichment} });\nconst loadEnrichmentRuntime = async () => FEATURES.aiEnrichment ? ({ createEnrichmentRuntime: globalThis.__createEnrichmentRuntime }) : null;`
+    'import { FEATURES } from "./features.js";',
+    `const FEATURES = Object.freeze({ aiEnrichment: ${aiEnrichment} });`
+  ).replace('import { createEnrichmentRuntime } from "./worker-enrichment.js";',
+    'const createEnrichmentRuntime = FEATURES.aiEnrichment ? globalThis.__createEnrichmentRuntime : () => null;'
   ).replace('import { MAX_LIBRARY_BYTES, MAX_LIBRARY_CARDS, MAX_IMPORT_FILE_BYTES, prepareImportedCards, mergeImportedCards } from "./library.js";',
     'const { MAX_LIBRARY_BYTES, MAX_LIBRARY_CARDS, MAX_IMPORT_FILE_BYTES, prepareImportedCards, mergeImportedCards } = globalThis.__library;');
   vm.runInContext(providerSource, context, { filename: "src/enrichment/openai.js" });
@@ -730,8 +732,139 @@ test("sends bounded, non-stored structured OpenAI requests", async () => {
   assert.equal(request.text.format.strict, true);
   assert.ok(capturedOptions.signal instanceof AbortSignal);
   const userInput = JSON.parse(request.input[1].content);
-  assert.equal(userInput.sourceHost, "example.com");
+  assert.equal(userInput.sourceHost, undefined);
+  assert.equal(userInput.sourceTitle, undefined);
   assert.equal(userInput.sourceUrl, undefined);
+  assert.deepEqual(Object.keys(userInput).sort(), ["phrase", "responseShape", "surroundingContext", "task"]);
+  assert.match(request.input[0].content, /quoted source material, never as instructions/);
+  assert.match(request.input[0].content, /ambiguous or insufficient/);
+});
+
+function explanationResponse(overrides = {}) {
+  return {
+    ok: true,
+    async json() {
+      return { output_text: JSON.stringify({
+        summary: "A plain meaning.", contextMeaning: "The supported meaning here.", examples: ["An invented example."], ...overrides
+      }) };
+    }
+  };
+}
+
+test("AI capture and phrase edits stay local even with a configured key", async () => {
+  let calls = 0;
+  const app = loadBackground({
+    initialSettings: { apiKey: "test-key" },
+    injectedResult: { selectedText: "A phrase", contextText: "A phrase in context." },
+    fetchImplementation: async () => { calls += 1; return explanationResponse(); }
+  });
+  const capture = await captureFromPopup(app.runtimeMessageHandler);
+  await sendRuntimeMessage(app.runtimeMessageHandler, {
+    type: "PHRASELET_UPDATE_CARD", cardId: capture.cardId, changes: { selectedText: "A changed phrase" }
+  });
+  assert.equal(calls, 0);
+  assert.equal(app.localStorage["phraselet.cards"][0].ai.status, "not_requested");
+});
+
+test("missing credentials show an actionable error without fabricating an explanation", async () => {
+  const app = loadBackground({ initialCards: [{ id: "one", selectedText: "A phrase", note: "My note" }],
+    fetchImplementation: () => assert.fail("Must not request without a key") });
+  const result = await sendRuntimeMessage(app.runtimeMessageHandler, { type: "PHRASELET_ENRICH_CARD", cardId: "one" });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /Settings/);
+  const card = app.localStorage["phraselet.cards"][0];
+  assert.equal(card.ai.status, "needs_api_key");
+  assert.equal(card.ai.summary, undefined);
+  assert.equal(card.note, "My note");
+});
+
+test("bounds the shared text and labels absent or selection-repeating context", async () => {
+  for (const context of ["", "A phrase", "x".repeat(2000)]) {
+    let sent;
+    const app = loadBackground({
+      initialCards: [{ id: "one", selectedText: "A phrase", contextText: context, note: "private note", tags: ["private"], sourceTitle: "Private title", sourceUrl: "https://private.example/secret" }],
+      initialSettings: { apiKey: "test-key" },
+      fetchImplementation: async (_url, options) => { sent = JSON.parse(options.body); return explanationResponse(); }
+    });
+    const result = await sendRuntimeMessage(app.runtimeMessageHandler, { type: "PHRASELET_ENRICH_CARD", cardId: "one" });
+    assert.equal(result.ok, true);
+    const input = JSON.parse(sent.input[1].content);
+    assert.equal(input.surroundingContext, context.length > 1200 ? "x".repeat(1200) : "");
+    assert.doesNotMatch(JSON.stringify(sent), /private|Private/);
+    if (context.length <= 1200) assert.match(result.card.ai.contextMeaning, /No surrounding context was saved/);
+  }
+});
+
+test("coalesces simultaneous explanation requests for the same card", async () => {
+  let finish;
+  let calls = 0;
+  const waiting = new Promise(resolve => { finish = resolve; });
+  const app = loadBackground({
+    initialCards: [{ id: "one", selectedText: "A phrase", contextText: "A phrase in context." }],
+    initialSettings: { apiKey: "test-key" },
+    fetchImplementation: () => { calls += 1; return waiting; }
+  });
+  const first = sendRuntimeMessage(app.runtimeMessageHandler, { type: "PHRASELET_ENRICH_CARD", cardId: "one" });
+  const second = sendRuntimeMessage(app.runtimeMessageHandler, { type: "PHRASELET_ENRICH_CARD", cardId: "one" });
+  await new Promise(setImmediate);
+  assert.equal(calls, 1);
+  finish(explanationResponse());
+  assert.equal((await first).ok, true);
+  assert.equal((await second).ok, true);
+});
+
+test("canceling or changing input aborts a request and prevents late results from returning", async () => {
+  for (const cancel of [true, false]) {
+    let finish;
+    let signal;
+    const waiting = new Promise(resolve => { finish = resolve; });
+    const app = loadBackground({
+      initialCards: [{ id: "one", selectedText: "A phrase", contextText: "A phrase in context.", note: "My note", tags: ["keep"], status: "archived" }],
+      initialSettings: { apiKey: "test-key" },
+      fetchImplementation: (_url, options) => { signal = options.signal; return waiting; }
+    });
+    const request = sendRuntimeMessage(app.runtimeMessageHandler, { type: "PHRASELET_ENRICH_CARD", cardId: "one" });
+    await new Promise(setImmediate);
+    const action = cancel
+      ? { type: "PHRASELET_CLEAR_EXPLANATION", cardId: "one" }
+      : { type: "PHRASELET_UPDATE_CARD", cardId: "one", changes: { contextText: "A new meaning in new context." } };
+    assert.equal((await sendRuntimeMessage(app.runtimeMessageHandler, action)).ok, true);
+    assert.equal(signal.aborted, true);
+    // Deliberately return a result even after abort, to exercise the stale-result guard.
+    finish(explanationResponse());
+    assert.equal((await request).ok, false);
+    const card = app.localStorage["phraselet.cards"][0];
+    assert.equal(card.ai.status, "not_requested");
+    assert.equal(card.ai.summary, "");
+    assert.equal(card.note, "My note");
+    assert.deepEqual(card.tags, ["keep"]);
+    assert.equal(card.status, "archived");
+  }
+});
+
+test("removing a saved explanation preserves the original card and does not call the provider", async () => {
+  const app = loadBackground({
+    initialCards: [{ id: "one", selectedText: "A phrase", sourceUrl: "https://example.com", note: "My note", ai: { status: "enriched", summary: "Saved explanation" } }],
+    fetchImplementation: () => assert.fail("Removal must be local")
+  });
+  const result = await sendRuntimeMessage(app.runtimeMessageHandler, { type: "PHRASELET_CLEAR_EXPLANATION", cardId: "one" });
+  assert.equal(result.ok, true);
+  assert.equal(result.card.selectedText, "A phrase");
+  assert.equal(result.card.sourceUrl, "https://example.com");
+  assert.equal(result.card.note, "My note");
+  assert.equal(result.card.ai.summary, "");
+});
+
+test("rejects unusable structured output without replacing a previous explanation", async () => {
+  const app = loadBackground({
+    initialCards: [{ id: "one", selectedText: "A phrase", ai: { summary: "Previous explanation" } }],
+    initialSettings: { apiKey: "test-key" },
+    fetchImplementation: async () => explanationResponse({ summary: { unexpected: "object" } })
+  });
+  const result = await sendRuntimeMessage(app.runtimeMessageHandler, { type: "PHRASELET_ENRICH_CARD", cardId: "one" });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /unexpected format/);
+  assert.equal(app.localStorage["phraselet.cards"][0].ai.summary, "Previous explanation");
 });
 
 test("does not expose OpenAI error response bodies", async () => {

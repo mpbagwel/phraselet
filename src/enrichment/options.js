@@ -8,8 +8,8 @@ export function mountEnrichmentOptions({ settings, showStatus }) {
     <div class="settings-section">
       <div class="section-heading">
         <div>
-          <h2>AI explanations</h2>
-          <p>Optional context, examples, and related terms for every phrase.</p>
+          <h2>AI explanations · Internal prototype</h2>
+          <p>Open a card’s Understand panel and choose Explain in context. Saving or editing a phrase never sends a request.</p>
         </div>
       </div>
       <div class="field-group">
@@ -22,6 +22,7 @@ export function mountEnrichmentOptions({ settings, showStatus }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg>
           Stored only in extension storage on this device. Treat it like a password.
         </p>
+        <p class="field-help">Each explanation sends only the phrase and up to 1,200 characters of saved context directly to OpenAI. Generated text is saved locally, separately from your note. Requests use your API account and may incur charges.</p>
       </div>
       <div class="field-group">
         <label for="model">Model</label>

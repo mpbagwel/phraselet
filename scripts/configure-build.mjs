@@ -12,6 +12,11 @@ const manifestPath = path.join(stagingDirectory, "manifest.json");
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 
 if (aiEnrichment) {
+  // Chrome extension service workers require static module imports.
+  fs.writeFileSync(
+    path.join(stagingDirectory, "src/worker-enrichment.js"),
+    'export { createEnrichmentRuntime } from "./enrichment/background.js";\n'
+  );
   manifest.description = "Save words and phrases from the web with source context and optional AI explanations.";
   manifest.host_permissions = ["https://api.openai.com/*"];
 } else {
@@ -26,6 +31,6 @@ fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 fs.writeFileSync(
   path.join(stagingDirectory, "src", "features.js"),
   aiEnrichment
-    ? `export const FEATURES = Object.freeze({\n  aiEnrichment: true\n});\n\nexport async function loadEnrichmentRuntime() {\n  return import(\"./enrichment/background.js\");\n}\n\nexport async function loadEnrichmentOptions() {\n  return import(\"./enrichment/options.js\");\n}\n\nexport async function loadEnrichmentOnboarding() {\n  return import(\"./enrichment/onboarding.js\");\n}\n`
-    : `export const FEATURES = Object.freeze({\n  aiEnrichment: false\n});\n\nexport async function loadEnrichmentRuntime() {\n  return null;\n}\n\nexport async function loadEnrichmentOptions() {\n  return null;\n}\n\nexport async function loadEnrichmentOnboarding() {\n  return null;\n}\n`
+    ? `export const FEATURES = Object.freeze({\n  aiEnrichment: true\n});\n\nexport async function loadEnrichmentOptions() {\n  return import(\"./enrichment/options.js\");\n}\n\nexport async function loadEnrichmentOnboarding() {\n  return import(\"./enrichment/onboarding.js\");\n}\n`
+    : `export const FEATURES = Object.freeze({\n  aiEnrichment: false\n});\n\nexport async function loadEnrichmentOptions() {\n  return null;\n}\n\nexport async function loadEnrichmentOnboarding() {\n  return null;\n}\n`
 );

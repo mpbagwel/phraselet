@@ -1,9 +1,37 @@
 import { requestExplanation } from "./openai.js";
 
 export function createEnrichmentRuntime({ getCards, getSettings, patchCard }) {
-  return { enrichCard };
+  const requests = new Map();
+  return { enrichCard, clearExplanation, invalidateCard };
 
-  async function enrichCard(cardId) {
+  function enrichCard(cardId) {
+    if (requests.has(cardId)) return requests.get(cardId).promise;
+    const request = { controller: new AbortController() };
+    requests.set(cardId, request);
+    request.promise = explain(cardId, request).finally(() => {
+      if (requests.get(cardId) === request) requests.delete(cardId);
+    });
+    return request.promise;
+  }
+
+  function invalidateCard(card) {
+    const request = requests.get(card.id);
+    requests.delete(card.id);
+    request?.controller.abort();
+    return {
+      ...card,
+      ai: { status: "not_requested", summary: "", contextMeaning: "", examples: [], relatedTerms: [], error: "" }
+    };
+  }
+
+  async function clearExplanation(cardId) {
+    // Invalidate inside the write queue, including requests started while this write was waiting.
+    const updated = await patchCard(cardId, invalidateCard);
+    return updated ? { ok: true, card: updated } : { ok: false, error: "Card not found." };
+  }
+
+  async function explain(cardId, request) {
+    const isCurrent = () => requests.get(cardId) === request;
     const cards = await getCards();
     const card = cards.find((candidate) => candidate.id === cardId);
 
@@ -13,34 +41,32 @@ export function createEnrichmentRuntime({ getCards, getSettings, patchCard }) {
 
     const settings = await getSettings();
     if (!settings.apiKey) {
-      const updated = await patchCard(cardId, (currentCard) => ({
+      const error = "Add an OpenAI API key in Settings to explain this phrase.";
+      const updated = await patchCard(cardId, (currentCard) => isCurrent() ? ({
         ...currentCard,
         ai: {
           ...currentCard.ai,
           status: "needs_api_key",
-          summary: fallbackDefinition(currentCard.selectedText),
-          contextMeaning: currentCard.contextText
-            ? "Add an OpenAI API key in Settings to generate a context-specific explanation."
-            : "",
-          error: ""
+          error
         }
-      }));
-      return { ok: true, card: updated };
+      }) : null);
+      return { ok: false, card: updated, error };
     }
 
-    await patchCard(cardId, (currentCard) => ({
+    const pending = await patchCard(cardId, (currentCard) => isCurrent() && hasSameExplanationInput(currentCard, card) ? ({
       ...currentCard,
       ai: {
         ...currentCard.ai,
         status: "pending",
         error: ""
       }
-    }));
+    }) : null);
+    if (!pending || !isCurrent()) return { ok: false, error: "The explanation was canceled or the phrase changed." };
 
     try {
-      const explanation = await requestExplanation(card, settings);
+      const explanation = await requestExplanation(card, settings, { signal: request.controller.signal });
       const updated = await patchCard(cardId, (currentCard) => {
-        if (!hasSameExplanationInput(currentCard, card)) {
+        if (!isCurrent() || !hasSameExplanationInput(currentCard, card)) {
           return null;
         }
 
@@ -58,12 +84,12 @@ export function createEnrichmentRuntime({ getCards, getSettings, patchCard }) {
       });
 
       if (!updated) {
-        return { ok: false, error: "The phrase changed before its explanation finished." };
+        return { ok: false, error: "The explanation was canceled or the phrase changed." };
       }
       return { ok: true, card: updated };
     } catch (error) {
       const updated = await patchCard(cardId, (currentCard) => {
-        if (!hasSameExplanationInput(currentCard, card)) {
+        if (!isCurrent() || !hasSameExplanationInput(currentCard, card)) {
           return null;
         }
 
@@ -90,8 +116,4 @@ function hasSameExplanationInput(left, right) {
 
 function cleanText(value) {
   return String(value ?? "").replace(/\s+/g, " ").trim();
-}
-
-function fallbackDefinition(phrase) {
-  return `Saved "${phrase}". AI enrichment is ready once an API key is configured.`;
 }

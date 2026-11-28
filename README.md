@@ -51,6 +51,18 @@ JSON imports accept files up to 32 MiB to accommodate formatted backups. The mer
 
 Run `npm run package` to create the local-first Chrome Web Store ZIP in `dist/`. The package contains no AI provider code, API-key controls, third-party host access, or standing clipboard permission.
 
+### Internal contextual-understanding prototype
+
+Run `npm run package:ai-dev`, then load the unpacked `dist/phraselet-ai-dev` directory through Chrome's **Load unpacked** control. Use a separate Chrome profile if you want a disposable test library. This is an internal development build, not a store release.
+
+1. Open **Settings**, enter your own OpenAI API key, and save. API usage may incur charges.
+2. Save a phrase with nearby context. Capture and editing do not make AI requests.
+3. Open the card's **Understand** panel. Review **Text shared with the provider**, then choose **Explain in context**.
+4. Review **Meaning here**, **Plain meaning**, and an optional **Generated example**. Interpretations may be mistaken; missing context is explicitly identified.
+5. Use **Remove explanation** to keep only the original card, or **Cancel explanation** while a request is pending. Editing the phrase or context clears the explanation without requesting a replacement.
+
+The prototype sends only the phrase and up to 1,200 characters of saved context. See [AI privacy notes](PRIVACY-AI.md) and [the manual evaluation guide](AI-PROTOTYPE.md).
+
 ## Development checks
 
 Run `npm run check` to syntax-check the extension scripts and execute the automated tests. The same command runs in GitHub Actions.
