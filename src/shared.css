@@ -848,7 +848,6 @@ kbd {
   font-weight: 650;
   color: var(--ink-soft);
 }
-.understanding-label { color: var(--accent-dark); font-size: 12px; font-weight: 650; }
 .understanding-help { color: var(--ink-soft); font-size: 12px; }
 .understanding-help:empty { display: none; }
 .understanding-input summary { font-size: 12px; }
@@ -972,13 +971,15 @@ details[open] > summary { color: var(--ink-soft); }
 }
 
 .card-disclosure-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
 .card-disclosure-controls button {
   display: inline-flex;
+  flex: 1 0 auto;
+  white-space: nowrap;
   align-items: center;
   justify-content: center;
   min-height: 23px;

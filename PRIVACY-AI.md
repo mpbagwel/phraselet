@@ -6,7 +6,7 @@ This document applies only to Phraselet's internal AI development build. It does
 
 The AI development build stores the same local phrase-library information as the public build, plus an optional OpenAI API key and generated explanations. The API key is stored in Chrome's local extension storage on the device.
 
-Only when you choose **Explain in context** or **Explain again** in a card's **Understand** panel, the extension sends the saved phrase (up to 500 characters) and up to 1,200 characters of saved nearby context directly to OpenAI's API. A preview shows the exact phrase and context before the request. Saving a card, editing it, opening the panel, or adding a key does not trigger a request.
+Only when you choose **Explain in context** in a card's **AI explanation** panel, the extension sends the saved phrase (up to 500 characters) and up to 1,200 characters of saved nearby context directly to OpenAI's API. A preview shows the exact phrase and context before the request. Saving a card, editing it, opening the panel, or adding a key does not trigger a request.
 
 The extension does not send the source title, hostname, URL, notes, tags, complete library, or unrelated browsing history. It does not fetch the source page for enrichment. Requests specify `store: false`, disabling response storage for later retrieval; this does not promise zero retention by the provider.
 

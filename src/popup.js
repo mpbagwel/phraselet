@@ -309,10 +309,6 @@ cardsEl.addEventListener("click", async (event) => {
     if (FEATURES.aiEnrichment && action === "clear-explanation") {
       await mutateLibrary({ type: "PHRASELET_CLEAR_EXPLANATION", cardId: id });
     }
-
-    if (FEATURES.aiEnrichment && action === "explanation-settings") {
-      chrome.runtime.openOptionsPage();
-    }
   } catch (error) {
     showLibraryStatus(error instanceof Error ? error.message : "Could not update the card", true);
   }
@@ -845,18 +841,18 @@ function renderCard(card) {
       ${tags}
       <div class="card-disclosures" data-card-details>
         <div class="card-disclosure-controls">
+          ${enrichmentPanel ? renderDisclosureControl("understand", "AI explanation", understandPanelId) : ""}
           ${context ? renderDisclosureControl("context", "Context", contextPanelId) : ""}
           ${renderDisclosureControl("edit", "Edit", editPanelId)}
           <button class="add-tag-toggle" data-action="toggle-tag-editor" data-id="${cardId}" type="button" aria-expanded="${tagEditorOpen}" aria-controls="${tagFormId}"><span class="disclosure-symbol" aria-hidden="true">${tagEditorOpen ? "−" : "+"}</span>Add tag</button>
           ${relatedPhrases ? renderDisclosureControl("related", "Related", relatedPanelId) : ""}
-          ${enrichmentPanel ? renderDisclosureControl("understand", "Understand", understandPanelId) : ""}
         </div>
         <div class="card-disclosure-panels">
+          ${enrichmentPanel}
           ${context}
           ${editor}
           ${renderCardTagEditor(card, cardId, tagFormId)}
           ${relatedPhrases ? relatedPhrases.panel : ""}
-          ${enrichmentPanel}
         </div>
       </div>
       <footer class="card-footer" data-card-details>
@@ -870,34 +866,42 @@ function renderCard(card) {
   `;
 }
 
+function hasSavedExplanation(ai) {
+  // Older builds stored setup instructions in the summary when no key was configured.
+  if (ai?.status === "needs_api_key" && !ai.error) return false;
+  return Boolean(ai?.summary || ai?.contextMeaning || ai?.examples?.length || ai?.relatedTerms?.length);
+}
+
 function renderUnderstanding(card, panelId) {
   const ai = card.ai || {};
   const cardId = escapeAttribute(card.id);
   const pending = ai.status === "pending";
-  const hasExplanation = Boolean(ai.summary || ai.contextMeaning || ai.examples?.length);
+  const hasExplanation = hasSavedExplanation(ai);
   const phrase = cleanText(card.selectedText).slice(0, 500);
   const savedContext = cleanText(card.contextText);
   const context = savedContext === phrase ? "" : savedContext.slice(0, 1200);
   const examples = Array.isArray(ai.examples) ? ai.examples : [];
   return `
-    <section id="${panelId}" class="card-disclosure-panel understanding-panel" data-panel-id="understand" aria-label="Contextual understanding" hidden>
-      <p class="understanding-label">AI interpretation · May be mistaken</p>
-      ${ai.contextMeaning ? `<div><h3>Meaning here</h3><p>${escapeHtml(ai.contextMeaning)}</p></div>` : ""}
-      ${ai.summary ? `<div><h3>Plain meaning</h3><p>${escapeHtml(ai.summary)}</p></div>` : ""}
+    <section id="${panelId}" class="card-disclosure-panel understanding-panel" data-panel-id="understand" aria-label="AI explanation" hidden>
+      ${hasExplanation && ai.contextMeaning ? `<div><h3>Meaning in context</h3><p>${escapeHtml(ai.contextMeaning)}</p></div>` : ""}
+      ${hasExplanation && ai.summary ? `<div><h3>Plain meaning</h3><p>${escapeHtml(ai.summary)}</p></div>` : ""}
       ${examples.length ? `<div><h3>Generated example${examples.length === 1 ? "" : "s"}</h3><ul class="examples">${examples.map((example) => `<li>${escapeHtml(example)}</li>`).join("")}</ul></div>` : ""}
-      ${!context ? '<p class="understanding-help">No surrounding context was saved. An explanation can cover general meaning only.</p>' : ""}
-      <details class="understanding-input"><summary>Text shared with the provider</summary>
-        <h3>Saved phrase</h3><p>${escapeHtml(phrase)}</p>
-        <h3>Saved context${savedContext.length > 1200 ? " (first 1,200 characters)" : ""}</h3><p>${context ? escapeHtml(context) : "No additional context."}</p>
-      </details>
-      <p class="understanding-help">Choosing ${hasExplanation ? "Explain again" : "Explain in context"} sends only this phrase and up to 1,200 characters of saved context to the configured AI provider. The explanation is saved on this device, separately from your note.</p>
+      ${Array.isArray(ai.relatedTerms) && ai.relatedTerms.length ? `<div><h3>Related terms</h3><p>${ai.relatedTerms.map(escapeHtml).join(", ")}</p></div>` : ""}
+      ${hasExplanation ? '<p class="understanding-help">AI can make mistakes.</p>' : ""}
       ${ai.error ? `<p class="error-text" role="alert">${escapeHtml(ai.error)}</p>` : ""}
-      <p class="understanding-help" role="status">${pending ? "Explaining this phrase… You can close the popup and return later." : ""}</p>
-      <div class="understanding-actions">
-        <button data-action="enrich" data-id="${cardId}" type="button" ${pending ? "disabled" : ""}>${pending ? "Explaining…" : hasExplanation ? "Explain again" : "Explain in context"}</button>
-        ${pending || hasExplanation || ai.error ? `<button data-action="clear-explanation" data-id="${cardId}" type="button">${pending ? "Cancel explanation" : "Remove explanation"}</button>` : ""}
-        <button data-action="explanation-settings" type="button">AI settings</button>
-      </div>
+      ${pending ? `
+        <p class="understanding-help" role="status">Explaining this phrase…</p>
+        <div class="understanding-actions"><button data-action="clear-explanation" data-id="${cardId}" type="button">Cancel explanation</button></div>
+      ` : ""}
+      ${!pending && !hasExplanation ? `
+        ${!context ? '<p class="understanding-help">No surrounding context was saved. An explanation can cover general meaning only.</p>' : ""}
+        <details class="understanding-input"><summary>Text shared with the provider</summary>
+          <h3>Saved phrase</h3><p>${escapeHtml(phrase)}</p>
+          <h3>Saved context${savedContext.length > 1200 ? " (first 1,200 characters)" : ""}</h3><p>${context ? escapeHtml(context) : "No additional context."}</p>
+        </details>
+        <p class="understanding-help">This sends the phrase and up to 1,200 characters of saved context to your AI provider. The explanation is saved on this device.</p>
+        <div class="understanding-actions"><button data-action="enrich" data-id="${cardId}" type="button">Explain in context</button></div>
+      ` : ""}
     </section>
   `;
 }
@@ -985,6 +989,8 @@ function renderCardEditor(card, cardId, panelId) {
         </label>
         <button class="primary-button" type="submit">Save changes</button>
       </form>
+      ${FEATURES.aiEnrichment && hasSavedExplanation(card.ai) && card.ai.status !== "pending"
+        ? `<button class="text-button" data-action="clear-explanation" data-id="${cardId}" type="button">Remove AI explanation</button>` : ""}
     </div>
   `;
 }

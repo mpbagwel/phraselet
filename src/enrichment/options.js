@@ -9,7 +9,7 @@ export function mountEnrichmentOptions({ settings, showStatus }) {
       <div class="section-heading">
         <div>
           <h2>AI explanations · Internal prototype</h2>
-          <p>Open a card’s Understand panel and choose Explain in context. Saving or editing a phrase never sends a request.</p>
+          <p>Open a card’s AI explanation panel and choose Explain in context. Saving or editing a phrase never sends a request.</p>
         </div>
       </div>
       <div class="field-group">

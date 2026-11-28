@@ -43,16 +43,27 @@ test("contextual understanding labels generated text, previews the bounded paylo
   const app = loadPopup(undefined, { aiEnrichment: true });
   const markup = app.context.renderCard({ id: "one", selectedText: "A phrase", contextText: "x".repeat(1500),
     note: "My note", tags: [], ai: { status: "enriched", summary: '<img src=x onerror="bad()">', contextMeaning: "Meaning here.", examples: ["A generated example."] } });
-  assert.match(markup, /AI interpretation/);
-  assert.match(markup, /Text shared with the provider/);
-  assert.match(markup, /first 1,200 characters/);
-  assert.ok(markup.includes("x".repeat(1200) + "</p>"));
+  assert.match(markup, /AI explanation/);
+  assert.match(markup, /AI can make mistakes\./);
   assert.match(markup, /Generated example/);
-  assert.match(markup, /Remove explanation/);
+  assert.match(markup, /data-panel-id="edit"[^]*?Remove AI explanation[^]*?<\/div>/);
+  const panel = markup.match(/<section[^>]*data-panel-id="understand"[^]*?<\/section>/)[0];
+  assert.doesNotMatch(panel, /<button|Text shared with the provider/);
+  const ready = app.context.renderUnderstanding({ id: "one", selectedText: "A phrase", contextText: "x".repeat(1500) }, "panel");
+  assert.match(ready, /Text shared with the provider/);
+  assert.match(ready, /first 1,200 characters/);
+  assert.ok(ready.includes("x".repeat(1200) + "</p>"));
+  assert.match(ready, /Explain in context/);
+  assert.doesNotMatch(ready, /AI settings|AI can make mistakes/);
+  const pending = app.context.renderUnderstanding({ id: "one", ai: { status: "pending" } }, "panel");
+  assert.match(pending, /Cancel explanation/);
+  assert.doesNotMatch(pending, /data-action="enrich"/);
+  const retry = app.context.renderUnderstanding({ id: "one", ai: { status: "needs_api_key", summary: "Set up a key" } }, "panel");
+  assert.match(retry, /Explain in context/);
   assert.match(markup, /&lt;img/);
   assert.doesNotMatch(markup, /<img/);
   const base = loadPopup();
-  assert.doesNotMatch(base.context.renderCard({ id: "one", selectedText: "A phrase", tags: [] }), /Understand|AI interpretation|data-action="enrich"/);
+  assert.doesNotMatch(base.context.renderCard({ id: "one", selectedText: "A phrase", tags: [] }), /AI explanation|data-action="enrich"/);
 });
 
 test("an explanation failure restores the request control and shows the error", async () => {
