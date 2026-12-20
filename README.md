@@ -9,7 +9,7 @@ Phraselet is a local-first Chrome extension for saving words and phrases as you 
 1. In Chrome, visit `chrome://extensions`.
 2. Enable **Developer mode**.
 3. Choose **Load unpacked**.
-4. Select this repository folder.
+4. Select this repository folder for the base build. For the 0.2.0 release candidate, first run `npm run package:nano` and select `dist/phraselet-nano` instead. Use a separate Chrome profile for testing.
 
 ## Using Phraselet
 
@@ -49,7 +49,28 @@ JSON imports accept files up to 32 MiB to accommodate formatted backups. The mer
 
 ## Packaging
 
-Run `npm run package` to create the local-first Chrome Web Store ZIP in `dist/`. The package contains no AI provider code, API-key controls, third-party host access, or standing clipboard permission.
+**0.2.0 release candidate** — Run `npm run package:nano` to create `dist/phraselet-nano-0.2.0.zip`. This build uses Chrome’s built-in Gemini Nano on supported devices. It adds no host permissions or API credentials. See [release checks](RELEASE.md) before submission.
+
+1. In Settings, look for **On-device explanations**. If Chrome offers a model download, start it and leave Settings open until it finishes.
+2. Choose **On, when I ask** and save preferences. This feature defaults to off. Saving and editing never run the model.
+3. For a saved English phrase, open **AI explanation → Explain in context**. If the card has no surrounding text, add it under **Edit** first.
+4. Check the suggested reading against the source. Cancel while working or use **Edit → Remove AI explanation** to discard the result. Changing the phrase or context clears its previous explanation. Turning the feature off keeps saved results readable.
+
+`npm run package` still builds the AI-free base variant. The internal OpenAI build and local comparison tool remain separate.
+
+### Internal contextual-understanding prototype
+
+Run `npm run eval:ai` to compare Gemini Nano and OpenAI on 32 synthetic cases in a standalone [local evaluation](AI-PROTOTYPE.md#side-by-side-evaluation).
+
+Run `npm run package:ai-dev`, then load the unpacked `dist/phraselet-ai-dev` directory through Chrome's **Load unpacked** control. Use a separate Chrome profile if you want a disposable test library. This is an internal development build, not a store release.
+
+1. Open **Settings**, enter your own OpenAI API key, and save. API usage may incur charges.
+2. Save a phrase with nearby context. Capture and editing do not make AI requests.
+3. Open the card's **AI explanation** panel. Review **Text shared with the provider**, then choose **Explain in context**.
+4. Review **Meaning in context**, **Plain meaning**, and an optional **Generated example**. Interpretations may be mistaken; missing context is explicitly identified.
+5. Use **Edit → Remove AI explanation** to keep only the original card, or **Cancel explanation** while a request is pending. Editing the phrase or context clears the explanation without requesting a replacement.
+
+The prototype sends only the phrase and up to 1,200 characters of saved context. See [AI privacy notes](PRIVACY-AI.md) and [the manual evaluation guide](AI-PROTOTYPE.md).
 
 ## Development checks
 

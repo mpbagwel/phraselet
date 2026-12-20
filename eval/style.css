@@ -1,0 +1,71 @@
+[hidden] { display: none !important; }
+body { color: #252e33; }
+.wrap { width: min(1180px, 94%); margin: auto; }
+.bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+header { background: white; border-bottom: 1px solid var(--line); }
+header .bar { padding: 16px 0; }
+header strong { font-size: 19px; letter-spacing: -.6px; }
+.sub { border-left: 1px solid var(--line); padding-left: 12px; color: var(--ink-soft); }
+#sample, #category + button, #paired, #count, #blindLabel, .time, #clear { margin-left: auto; }
+button { padding: 7px 13px; font-weight: 550; font-size: 13px; }
+button.primary, button[aria-pressed=true] { background: var(--accent); color: white; border-color: var(--accent); }
+button.primary:hover:enabled, button[aria-pressed=true]:hover { background: var(--accent-dark); }
+.layout { display: grid; grid-template-columns: 235px minmax(0,1fr); gap: 28px; padding: 24px 0 50px; }
+aside { position: sticky; top: 20px; align-self: start; }
+h2 { font-size: 17px; }
+h3 { margin: 0; font-size: 15px; }
+progress { width: 100%; height: 7px; margin: 8px 0 12px; }
+nav { max-height: calc(100vh - 160px); overflow: auto; }
+nav button { display: flex; text-align: left; align-items: baseline; width: 100%; background: transparent; border-color: transparent; gap: 10px; padding: 9px; }
+nav button[aria-current=true] { background: #e4eef3; color: var(--accent-dark); border-color: #c7dce6; }
+nav small { font-variant-numeric: tabular-nums; color: #5a6c76; }
+nav b { margin-left: auto; color: var(--accent); font-size: 12px; }
+section, article { border: 1px solid var(--line); border-radius: 13px; padding: 18px 21px; background: white; box-shadow: var(--shadow-sm); }
+label, summary { font-weight: 600; font-size: 13px; }
+summary { color: var(--accent-dark); cursor: pointer; }
+input[type=checkbox] { min-height: 0; margin: 0 4px 0 0; vertical-align: -2px; width: 15px; height: 15px; }
+label span, .hint, #count, #paired, #status, details, .time, .footer { font-size: 12px; font-weight: 450; color: #59676e; }
+#controls label span { margin: 0 8px 0 4px; }
+details, details p, .hint { margin-top: 9px; }
+.actions { margin-top: 13px; }
+#sampleNote { background: #fcf0d6; padding: 12px; border-radius: 8px; }
+article { margin-top: 16px; background: #edf3f6; border-color: #d2e1e9; }
+#category { font-weight: 700; font-size: 11px; text-transform: uppercase; color: var(--accent-dark); letter-spacing: 1.25px; }
+article button { background: transparent; border-color: #c9d8e0; padding: 5px 10px; }
+h1 { font: 500 35px/1.2 Georgia, serif; margin: 4px 0 7px; }
+#context { font: 18px/1.5 Georgia, serif; }
+.target { margin-top: 14px; border-top: 1px solid #d2e1e9; padding-top: 12px; font-size: 13px; }
+.target strong { margin-right: 6px; color: var(--accent-dark); }
+.review { margin: 22px 0 12px; }
+#answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.answer { display: flex; flex-direction: column; padding: 17px; }
+.body { margin: 14px 0 20px; flex: 1; overflow-wrap: anywhere; }
+.body p + p { margin-top: 10px; }
+.body em { color: var(--ink-soft); font-family: Georgia,serif; font-size: 16px; }
+.empty { color: #626e74; text-align: center; padding: 18px 0; font-size: 13px; }
+.error, #stop { color: var(--bad); }
+.grades { display: flex; flex-wrap: wrap; gap: 6px; }
+.grades button { flex: auto; padding: 7px 5px; }
+.rubric { line-height: 1.65; }
+.notes { display: block; margin: 18px 0; }
+textarea { display: block; width: 100%; padding: 9px; margin-top: 6px; resize: vertical; font-weight: 400; }
+.scroll { overflow: auto; }
+table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th, td { border-bottom: 1px solid var(--line); text-align: right; padding: 8px; }
+th:first-child, td:first-child { text-align: left; }
+.footer { margin-top: 15px; }
+@media (max-width: 940px) {
+  .layout { display: block; padding-top: 15px; }
+  aside { position: static; margin-bottom: 14px; }
+  nav { display: flex; overflow-x: auto; }
+  nav button { white-space: nowrap; width: auto; }
+  progress { margin: 4px 0; }
+}
+@media (max-width: 640px) {
+  .sub { display: none; }
+  #answers { grid-template-columns: 1fr; }
+  section, article { padding: 14px; }
+  button { padding: 7px; }
+  #category { width: 100%; }
+  #category + button { margin-left: 0; }
+}

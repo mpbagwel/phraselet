@@ -4,7 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-function loadPopup(response = { ok: true, added: 1, updated: 0 }) {
+function loadPopup(response = { ok: true, added: 1, updated: 0 }, { aiEnrichment = false } = {}) {
   const elements = new Map();
   const messages = [];
   const writes = [];
@@ -12,14 +12,14 @@ function loadPopup(response = { ok: true, added: 1, updated: 0 }) {
     addEventListener() {},
     querySelector(selector) {
       if (!elements.has(selector)) elements.set(selector, {
-        addEventListener() {}, classList: { toggle() {}, remove() {} }, textContent: ""
+        listeners: {}, addEventListener(type, handler) { this.listeners[type] = handler; }, classList: { toggle() {}, remove() {} }, textContent: ""
       });
       return elements.get(selector);
     }
   };
   const context = vm.createContext({
     document, URL, Error, SyntaxError, setTimeout() {},
-    FEATURES: { aiEnrichment: false }, MAX_IMPORT_FILE_BYTES: 32 * 1024 * 1024,
+    FEATURES: { aiEnrichment }, MAX_IMPORT_FILE_BYTES: 32 * 1024 * 1024,
     chrome: {
       runtime: { async sendMessage(message) { messages.push(structuredClone(message)); return response; } },
       storage: { local: { async set(value) { writes.push(value); } } }
@@ -37,6 +37,51 @@ test("popup edits send only changed fields and never write a cached library", as
   await app.context.saveCardEdits({ dataset: { id: "one" }, elements: { namedItem: (name) => ({ value: values[name] }) } });
   assert.deepEqual(app.messages, [{ type: "PHRASELET_UPDATE_CARD", cardId: "one", changes: { note: "After" } }]);
   assert.deepEqual(app.writes, []);
+});
+
+test("contextual understanding labels generated text, previews the bounded payload, and escapes content", () => {
+  const app = loadPopup(undefined, { aiEnrichment: true });
+  const markup = app.context.renderCard({ id: "one", selectedText: "A phrase", contextText: "x".repeat(1500),
+    note: "My note", tags: [], ai: { status: "enriched", summary: '<img src=x onerror="bad()">', contextMeaning: "Meaning here.", examples: ["A generated example."] } });
+  assert.match(markup, /AI explanation/);
+  assert.match(markup, /AI can make mistakes\./);
+  assert.match(markup, /Generated example/);
+  assert.match(markup, /data-panel-id="edit"[^]*?Remove AI explanation[^]*?<\/div>/);
+  const panel = markup.match(/<section[^>]*data-panel-id="understand"[^]*?<\/section>/)[0];
+  assert.doesNotMatch(panel, /<button|Text shared with the provider/);
+  const ready = app.context.renderUnderstanding({ id: "one", selectedText: "A phrase", contextText: "x".repeat(1500) }, "panel");
+  assert.match(ready, /Text shared with the provider/);
+  assert.match(ready, /first 1,200 characters/);
+  assert.ok(ready.includes("x".repeat(1200) + "</p>"));
+  assert.match(ready, /Explain in context/);
+  assert.doesNotMatch(ready, /AI settings|AI can make mistakes/);
+  const pending = app.context.renderUnderstanding({ id: "one", ai: { status: "pending" } }, "panel");
+  assert.match(pending, /Cancel explanation/);
+  assert.doesNotMatch(pending, /data-action="enrich"/);
+  const retry = app.context.renderUnderstanding({ id: "one", ai: { status: "needs_api_key", summary: "Set up a key" } }, "panel");
+  assert.match(retry, /Explain in context/);
+  assert.match(markup, /&lt;img/);
+  assert.doesNotMatch(markup, /<img/);
+  const base = loadPopup();
+  assert.doesNotMatch(base.context.renderCard({ id: "one", selectedText: "A phrase", tags: [] }), /AI explanation|data-action="enrich"/);
+});
+
+test("an explanation failure restores the request control and shows the error", async () => {
+  const app = loadPopup({ ok: false, error: "Provider unavailable." }, { aiEnrichment: true });
+  const button = { dataset: { action: "enrich", id: "one" }, disabled: false, textContent: "Explain in context" };
+  await app.elements.get("#cards").listeners.click({ target: { closest: () => button } });
+  assert.equal(button.disabled, false);
+  assert.equal(button.textContent, "Explain in context");
+  assert.deepEqual(app.messages, [{ type: "PHRASELET_ENRICH_CARD", cardId: "one" }]);
+  assert.equal(app.elements.get("#library-status").textContent, "Provider unavailable");
+});
+
+test("editing a phrase in the AI popup never requests enrichment", async () => {
+  const app = loadPopup(undefined, { aiEnrichment: true });
+  vm.runInContext('cards = [{id: "one", selectedText: "Before", contextText: "", sourceTitle: "", note: ""}]', app.context);
+  const values = { selectedText: "After", contextText: "", sourceTitle: "", note: "" };
+  await app.context.saveCardEdits({ dataset: { id: "one" }, elements: { namedItem: (name) => ({ value: values[name] }) } });
+  assert.deepEqual(app.messages, [{ type: "PHRASELET_UPDATE_CARD", cardId: "one", changes: { selectedText: "After" } }]);
 });
 
 test("popup import accepts backups above 5 MiB without resetting the full-backup reminder", async () => {
@@ -59,4 +104,23 @@ test("popup rejects over-limit files before reading and shows worker failures", 
   await app.context.importCards();
   assert.equal(app.elements.get("#library-status").textContent, "Library is full");
   assert.deepEqual(app.writes, []);
+});
+
+test("on-device controls default off, keep saved explanations readable and require context", () => {
+  const { context } = loadPopup(undefined, { aiEnrichment: true });
+  context.FEATURES.onDevice = true;
+  const card = { id: "one", selectedText: "bank", contextText: "The river bank.", tags: [] };
+  assert.doesNotMatch(context.renderCard(card), /AI explanation|data-action="enrich"/);
+  const saved = context.renderCard({ ...card, ai: { status: "enriched", contextMeaning: "<shore>" } });
+  assert.match(saved, /Possible meaning in context/);
+  assert.match(saved, /&lt;shore&gt;/);
+  assert.match(saved, /Remove AI explanation/);
+  vm.runInContext("localExplanations = true", context);
+  const visible = context.renderCard(card);
+  assert.match(visible, /Explain in context/);
+  assert.match(visible, /on this device/);
+  assert.doesNotMatch(visible, /provider|shared|API key/);
+  const missing = context.renderCard({ ...card, contextText: "bank" });
+  assert.match(missing, /Add surrounding text in Edit/);
+  assert.doesNotMatch(missing, /data-action="enrich"/);
 });

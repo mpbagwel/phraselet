@@ -1,10 +1,10 @@
 # Phraselet Privacy Policy
 
-Last updated: October 10, 2026
+Last updated: December 20, 2026
 
 Phraselet is published by Phraselet. Support is available at [mpbagwell.dev@gmail.com](mailto:mpbagwell.dev@gmail.com).
 
-Phraselet saves selected words and phrases with their source context so you can organize and review them later. The public extension is local-first: it does not use analytics, advertising, tracking pixels, developer-operated servers, or third-party AI services.
+Phraselet saves selected words and phrases with their source context so you can organize and review them later. The extension does not use analytics, advertising, tracking pixels, developer-operated servers or remote AI services.
 
 ## Information Phraselet handles
 
@@ -14,9 +14,16 @@ When you ask Phraselet to save a selection, it may handle:
 - Nearby text used as source context
 - The source page title and URL
 - Notes, tags, and archive state you add
+- Optional on-device explanations
 - Extension preferences
 
 Phraselet stores this information in Chrome's local extension storage on your device. It is not designed to sync between browsers. Anyone with access to your unlocked device or Chrome profile may be able to access it.
+
+## Optional on-device explanations
+
+On-device explanations are off by default. On supported devices, you can enable them in Settings. Chrome may need to download or update Gemini Nano. When you choose Explain in context, Phraselet gives the model the saved phrase (up to 500 characters) and up to 1,200 characters of saved context on your device. Phraselet does not send this text to a remote AI service or include notes, tags, page titles, URLs or other cards in the prompt.
+
+Chrome stores the result locally with the card, separately from your note. JSON, Markdown and CSV exports can include explanations. Turning the feature off keeps existing results. To remove a result without deleting the phrase, choose Edit and then Remove AI explanation.
 
 ## Page access
 

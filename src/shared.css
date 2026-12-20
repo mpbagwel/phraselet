@@ -831,6 +831,30 @@ kbd {
   font-size: 13px;
 }
 
+.understanding-panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.understanding-panel[hidden] { display: none; }
+.understanding-panel h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink-soft);
+}
+.understanding-help { color: var(--ink-soft); font-size: 12px; }
+.understanding-help:empty { display: none; }
+.understanding-input summary { font-size: 12px; }
+.understanding-input h3 { margin-top: 10px; }
+.understanding-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.understanding-actions button { padding: 6px 10px; }
+
 .card-note {
   display: flex;
   align-items: flex-start;
@@ -947,13 +971,15 @@ details[open] > summary { color: var(--ink-soft); }
 }
 
 .card-disclosure-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
 .card-disclosure-controls button {
   display: inline-flex;
+  flex: 1 0 auto;
+  white-space: nowrap;
   align-items: center;
   justify-content: center;
   min-height: 23px;
@@ -1262,6 +1288,9 @@ details[open] > summary { color: var(--ink-soft); }
   padding: 30px;
 }
 
+#prepare-model[hidden] { display: none; }
+#model-state { font-size: 12px; }
+#enrichment-settings-slot:not(:empty) + .settings-section,
 .settings-section + .settings-section { border-top: 1px solid var(--line); }
 
 .section-number {

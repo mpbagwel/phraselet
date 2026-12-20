@@ -1,26 +1,36 @@
-# Phraselet Chrome Web Store Listing
+# Phraselet Chrome Web Store Listing — 0.2.0 submitted December 20, 2026
 
 ## Product details
 
-Publisher: Phraselet
+Publisher: mpbagwell.dev
 
 Support: [mpbagwell.dev@gmail.com](mailto:mpbagwell.dev@gmail.com)
 
-Website: [phraselet-cards.dreamingbigdreams.chatgpt.site](https://phraselet-cards.dreamingbigdreams.chatgpt.site)
+Website: [Phraselet](https://poppyseedlabs.com/phraselet/) · [Support page](https://poppyseedlabs.com/phraselet/support/)
 
 Privacy policy: [phraselet-cards.dreamingbigdreams.chatgpt.site/privacy/](https://phraselet-cards.dreamingbigdreams.chatgpt.site/privacy/)
 
-Category: Education
+Category: Tools
 
 ## Single purpose
 
-Save and organize selected words and phrases from webpages with their source context.
+Phraselet lets users save, organize and understand selected words and phrases from webpages in their original context. Users can request an explanation of a saved phrase on their device using Chrome’s built-in Gemini Nano model.
 
 ## Summary
 
-Save useful words and phrases with their source context, then organize and review them locally.
+Save words and phrases with their context. Get optional on-device explanations in Chrome.
 
-## Description
+## Submitted description
+
+Phraselet lets you collect useful words and memorable phrases from across the web. Highlight text on a webpage, then save it with a keyboard shortcut, right-click, or the extension popup. Phraselet captures the phrase, nearby context, page title, and source link so you can remember what caught your attention—and where you found it.
+
+Search your library, add notes and tags, and archive phrases for later. Export a JSON backup to restore your cards, or take them to other apps with Markdown and CSV.
+
+Want help interpreting a saved English phrase? On supported devices, enable on-device explanations in Settings. Open AI explanation on a card and choose Explain in context. Chrome may need to download Gemini Nano. The model runs on your device when you ask, using the phrase and up to 1,200 characters of saved context. It can misread a passage, especially a short one. You can remove an explanation without changing your note.
+
+Phraselet keeps your library in Chrome on this device. It requires no account and sends no saved text to a remote AI service.
+
+## Longer description draft
 
 Phraselet helps you keep the words and phrases worth returning to without interrupting your reading.
 
@@ -36,6 +46,8 @@ Use Phraselet to:
 - Export a restorable JSON backup
 - Take your library to notes apps and spreadsheets with Markdown and CSV
 - Copy or export only the phrases you select
+
+Want help interpreting a saved English phrase? On supported devices, enable on-device explanations in Settings and choose Explain in context on a card. Chrome may need to download Gemini Nano. The model runs locally only when you ask. It uses the phrase and up to 1,200 characters of saved context. AI can misread a passage, especially a short one. Keep, export or remove the explanation separately from your note.
 
 Phraselet is local-first. The public version does not require an account, use analytics, show advertising, or send your phrase library to a remote service.
 
@@ -59,15 +71,15 @@ Phraselet adds **Save to Phraselet** to Chrome's context menu when text is selec
 
 ### storage
 
-Phraselet stores saved phrases, notes, tags, archive state, source information, backup-reminder timing, and preferences locally in Chrome.
+Phraselet uses chrome.storage.local to persist saved phrases, source URLs and titles, context, notes, tags, optional on-device explanations, archive state, preferences, onboarding state, and backup-reminder timing. This data stays in the user’s local Chrome profile and is not transmitted to the developer or third parties.
 
 ## Privacy dashboard answers
 
-Phraselet handles website content and web history data only to save the user-selected phrase, nearby context, page title, and source URL. The public version stores that information locally and does not transmit it to the developer or a third party. Export and clipboard actions occur only when the user explicitly invokes them.
+Phraselet handles website content and web history data only to save the user-selected phrase, nearby context, page title, and source URL. Users can also ask Chrome to explain a phrase using the saved text and context on the device. The public version stores that information locally and does not transmit it to the developer or a third party. Export and clipboard actions occur only when the user explicitly invokes them.
 
 Phraselet does not use collected information for advertising, creditworthiness, lending, or purposes unrelated to its single purpose. Humans do not read user data because Phraselet does not receive the locally stored library.
 
-Certify compliance with the Chrome Web Store User Data Policy and Limited Use requirements after confirming the dashboard answers match the final uploaded Base ZIP and published privacy policy.
+Certify compliance with the Chrome Web Store User Data Policy and Limited Use requirements after confirming the dashboard answers match the Nano candidate ZIP and published privacy policy.
 
 ## Visual asset plan
 

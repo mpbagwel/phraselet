@@ -64,7 +64,7 @@ function normalizeImportedCard(card) {
     note: cleanMultilineText(card.note, 2000),
     tags: normalizeTags(card.tags),
     ai: {
-      status: ["enriched", "pending", "needs_api_key", "error", "not_requested"].includes(ai.status)
+      status: ["enriched", "needs_api_key", "error", "not_requested"].includes(ai.status)
         ? ai.status
         : "not_requested",
       summary: cleanText(ai.summary).slice(0, MAX_AI_TEXT_LENGTH),
@@ -145,6 +145,9 @@ export function mergeImportedCards(importedCards, existingCards) {
 }
 
 function mergeCardRecords(existingCard, incomingCard) {
+  const contextText = incomingCard.contextText || existingCard.contextText || "";
+  const sameInput = existingCard.selectedText === incomingCard.selectedText
+    && (existingCard.contextText || "") === contextText;
   const incomingAiHasContent = incomingCard.ai?.summary
     || incomingCard.ai?.contextMeaning
     || incomingCard.ai?.examples?.length
@@ -154,12 +157,12 @@ function mergeCardRecords(existingCard, incomingCard) {
     ...existingCard,
     ...incomingCard,
     id: existingCard.id || incomingCard.id,
-    contextText: incomingCard.contextText || existingCard.contextText || "",
+    contextText,
     sourceTitle: incomingCard.sourceTitle || existingCard.sourceTitle || "",
     sourceUrl: incomingCard.sourceUrl || existingCard.sourceUrl || "",
     note: incomingCard.note || existingCard.note || "",
     tags: normalizeTags([...(existingCard.tags || []), ...(incomingCard.tags || [])]),
-    ai: incomingAiHasContent ? incomingCard.ai : existingCard.ai || incomingCard.ai
+    ai: sameInput && !incomingAiHasContent && existingCard.ai ? existingCard.ai : incomingCard.ai
   };
 }
 
