@@ -569,11 +569,15 @@ async function migrateLegacyStorage() {
 
   const currentCards = updates[CARDS_KEY] ?? cards[CARDS_KEY];
   if (Array.isArray(currentCards)) {
-    const normalizedCards = currentCards.map((card) => ({
-      ...card,
-      status: normalizeCardStatus(card?.status)
-    }));
-    if (normalizedCards.some((card, index) => card.status !== currentCards[index]?.status)) {
+    // A request cannot survive a service worker restart. Let the user retry it.
+    const normalizedCards = currentCards.map((card) => {
+      const status = normalizeCardStatus(card?.status);
+      if (FEATURES.onDevice && card?.ai?.status === "pending") {
+        return { ...card, status, ai: { ...card.ai, status: "error", error: "Explanation interrupted. Try again." } };
+      }
+      return status === card?.status ? card : { ...card, status };
+    });
+    if (normalizedCards.some((card, index) => card !== currentCards[index])) {
       updates[CARDS_KEY] = normalizedCards;
     }
   }

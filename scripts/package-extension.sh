@@ -6,7 +6,7 @@ output_dir="$project_dir/dist"
 flavor=${1:-base}
 
 case "$flavor" in
-  base|ai-dev) ;;
+  base|nano|ai-dev) ;;
   *)
     printf 'Unknown build flavor: %s\n' "$flavor" >&2
     exit 1
@@ -29,7 +29,16 @@ cp "$project_dir/src/tooltips.js" "$staging_dir/src/"
 cp "$project_dir/assets/icon-16.png" "$project_dir/assets/icon-32.png" "$project_dir/assets/icon-48.png" "$project_dir/assets/icon-128.png" "$staging_dir/assets/"
 
 if [ "$flavor" = "ai-dev" ]; then
-  cp -R "$project_dir/src/enrichment" "$staging_dir/src/"
+  mkdir -p "$staging_dir/src/enrichment"
+  for file in background.js provider.js openai.js options.js onboarding.js; do
+    cp "$project_dir/src/enrichment/$file" "$staging_dir/src/enrichment/"
+  done
+elif [ "$flavor" = "nano" ]; then
+  mkdir -p "$staging_dir/src/enrichment"
+  cp "$project_dir/src/enrichment/background.js" "$staging_dir/src/enrichment/"
+  for file in provider.js options.js onboarding.js; do
+    cp "$project_dir/src/enrichment/nano/$file" "$staging_dir/src/enrichment/"
+  done
 fi
 
 node "$project_dir/scripts/configure-build.mjs" "$staging_dir" "$flavor"

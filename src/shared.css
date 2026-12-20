@@ -1288,6 +1288,9 @@ details[open] > summary { color: var(--ink-soft); }
   padding: 30px;
 }
 
+#prepare-model[hidden] { display: none; }
+#model-state { font-size: 12px; }
+#enrichment-settings-slot:not(:empty) + .settings-section,
 .settings-section + .settings-section { border-top: 1px solid var(--line); }
 
 .section-number {

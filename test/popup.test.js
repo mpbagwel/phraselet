@@ -105,3 +105,22 @@ test("popup rejects over-limit files before reading and shows worker failures", 
   assert.equal(app.elements.get("#library-status").textContent, "Library is full");
   assert.deepEqual(app.writes, []);
 });
+
+test("on-device controls default off, keep saved explanations readable and require context", () => {
+  const { context } = loadPopup(undefined, { aiEnrichment: true });
+  context.FEATURES.onDevice = true;
+  const card = { id: "one", selectedText: "bank", contextText: "The river bank.", tags: [] };
+  assert.doesNotMatch(context.renderCard(card), /AI explanation|data-action="enrich"/);
+  const saved = context.renderCard({ ...card, ai: { status: "enriched", contextMeaning: "<shore>" } });
+  assert.match(saved, /Possible meaning in context/);
+  assert.match(saved, /&lt;shore&gt;/);
+  assert.match(saved, /Remove AI explanation/);
+  vm.runInContext("localExplanations = true", context);
+  const visible = context.renderCard(card);
+  assert.match(visible, /Explain in context/);
+  assert.match(visible, /on this device/);
+  assert.doesNotMatch(visible, /provider|shared|API key/);
+  const missing = context.renderCard({ ...card, contextText: "bank" });
+  assert.match(missing, /Add surrounding text in Edit/);
+  assert.doesNotMatch(missing, /data-action="enrich"/);
+});

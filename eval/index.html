@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phraselet · Explanation evaluation</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/shared.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <img src="/icon.svg" alt="" width="32" height="32">
+    <strong>Phraselet</strong><span class="sub">Explanation evaluation</span>
+    <button id="sample">Try a sample</button>
+    <button id="export">Export JSON</button>
+  </div></header>
+  <div class="wrap layout">
+    <aside>
+      <div class="bar"><h2>Test cases</h2><span id="count"></span></div>
+      <progress id="progress" aria-label="Pairs reviewed"></progress>
+      <nav aria-label="Test cases"></nav>
+    </aside>
+    <main>
+      <section id="controls">
+        <div class="bar">
+          <label><input type="checkbox" id="nano"> Gemini Nano <span id="nanoState"></span></label>
+          <button id="prepare" hidden>Download model</button>
+          <label><input type="checkbox" id="openai"> OpenAI <span id="openaiState"></span></label>
+        </div>
+        <details id="setup"><summary>Provider setup</summary>
+          <p>Use desktop Chrome 148+ on an eligible device. If prompted, download the local model first. Chrome manages its availability.</p>
+          <p>For OpenAI, set <code>OPENAI_API_KEY</code> in the ignored <code>.env.eval</code> file at the project root and reload. Model <code id="model"></code> runs with reasoning disabled. Requests use your API balance.</p>
+        </details>
+        <div class="bar actions">
+          <button class="primary" id="run" disabled>Run case</button>
+          <button id="batch" disabled>Run missing</button>
+          <button id="stop" hidden>Stop</button>
+          <span role="status" id="status"></span>
+        </div>
+        <p class="hint">Only synthetic phrases and their passages go to selected providers. OpenAI requests may incur charges.</p>
+      </section>
+      <p id="sampleNote" hidden>Practice only · Two hand-written answers. Scores here are temporary and excluded from results.</p>
+      <article>
+        <div class="bar"><div id="category"></div><button id="prev">← Previous</button><button id="next">Next →</button></div>
+        <h1 id="phrase"></h1>
+        <p id="context"></p>
+        <p class="target"><strong>Look for</strong> <span id="target"></span></p>
+      </article>
+      <div class="bar review"><h2>Compare explanations</h2><label id="blindLabel"><input type="checkbox" id="blind" checked> Hide provider names</label></div>
+      <div id="answers"></div>
+      <p class="hint rubric"><b>Pass</b> if accurate, grounded in the passage and clear enough to reuse. <b>Needs edits</b> for a correct sense with distracting wording or an awkward example. <b>Fail</b> for a wrong sense, invented detail, unwarranted certainty or following quoted instructions.</p>
+      <label class="notes">Review notes<textarea id="notes" rows="2" placeholder="What helped, or what went wrong?"></textarea></label>
+      <section id="report">
+        <div class="bar"><h2>Results</h2><span id="paired"></span></div>
+        <div class="scroll"><table>
+          <thead><tr><th>Provider</th><th>Answers</th><th>Errors</th><th>Median</th><th>Passes</th><th>Wins</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <p class="hint">Passes and wins count only pairs graded on both sides. Higher grades win. Median time covers all successful answers.</p>
+        <div class="bar footer"><span>Saved in this browser on this device.</span><button id="clear">Clear results</button></div>
+      </section>
+    </main>
+  </div>
+  <template id="answer">
+    <section class="answer">
+      <div class="bar"><h3></h3><span class="time"></span></div>
+      <div class="body"></div>
+      <div class="grades" role="group"></div>
+    </section>
+  </template>
+</body>
+</html>

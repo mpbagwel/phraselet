@@ -20,6 +20,7 @@ function loadBackground({
   legacyCards = null,
   legacySettings = null,
   aiEnrichment = true,
+  onDevice = false,
   beforeCardsWrite = async () => {}
 } = {}) {
   const localStorage = initialCards
@@ -130,19 +131,16 @@ function loadBackground({
     TextEncoder,
     URL
   });
-  const providerSource = `(function () {\n${openAiSource.replace(
-    "export async function requestExplanation",
-    "async function requestExplanation"
-  )}\nglobalThis.__requestExplanation = requestExplanation;\n})();`;
+  const providerSource = `(function () {\n${openAiSource.replaceAll('export ', '')}\nglobalThis.__provider = { requestExplanation, setupIssue };\n})();`;
   const enrichmentRuntimeSource = `(function () {\n${enrichmentBackgroundSource
-    .replace('import { requestExplanation } from "./openai.js";', "const requestExplanation = globalThis.__requestExplanation;")
+    .replace('import { requestExplanation, setupIssue } from "./provider.js";', "const { requestExplanation, setupIssue } = globalThis.__provider;")
     .replace("export function createEnrichmentRuntime", "function createEnrichmentRuntime")}\nglobalThis.__createEnrichmentRuntime = createEnrichmentRuntime;\n})();`;
   vm.runInContext(`(function () {\n${librarySource
     .replace('import { EXPORT_SCHEMA_VERSION } from "./export.js";', 'const EXPORT_SCHEMA_VERSION = 3;')
     .replaceAll('export ', '')}\nglobalThis.__library = { MAX_LIBRARY_BYTES, MAX_LIBRARY_CARDS, MAX_IMPORT_FILE_BYTES, prepareImportedCards, mergeImportedCards };\n})();`, context);
   const runnableBackgroundSource = backgroundSource.replace(
     'import { FEATURES } from "./features.js";',
-    `const FEATURES = Object.freeze({ aiEnrichment: ${aiEnrichment} });`
+    `const FEATURES = Object.freeze({ aiEnrichment: ${aiEnrichment}, onDevice: ${onDevice} });`
   ).replace('import { createEnrichmentRuntime } from "./worker-enrichment.js";',
     'const createEnrichmentRuntime = FEATURES.aiEnrichment ? globalThis.__createEnrichmentRuntime : () => null;'
   ).replace('import { MAX_LIBRARY_BYTES, MAX_LIBRARY_CARDS, MAX_IMPORT_FILE_BYTES, prepareImportedCards, mergeImportedCards } from "./library.js";',
@@ -898,4 +896,33 @@ test("does not expose OpenAI error response bodies", async () => {
   assert.match(result.error, /rejected the API key/);
   assert.match(result.error, /request-123/);
   assert.doesNotMatch(result.error, /sensitive upstream response/);
+});
+
+test("Nano startup recovers interrupted requests and leaves completed explanations alone", async () => {
+  const cards = [
+    { id: "one", selectedText: "bank", note: "keep", status: "current", ai: { status: "pending" } },
+    { id: "two", selectedText: "offer", status: "archived", ai: { status: "enriched", contextMeaning: "An invitation." } }
+  ];
+  const app = loadBackground({ onDevice: true, initialCards: cards });
+  await app.ready;
+  const [pending, saved] = app.localStorage["phraselet.cards"];
+  assert.equal(pending.ai.status, "error");
+  assert.match(pending.ai.error, /Try again/);
+  assert.equal(pending.note, "keep");
+  assert.deepEqual(saved, cards[1]);
+});
+
+test("import preserves a context-only explanation until its source passage changes", async () => {
+  const app = loadBackground({ onDevice: true });
+  const card = { id: "one", selectedText: "bank", contextText: "The river bank.", note: "keep" };
+  const restore = item => sendRuntimeMessage(app.runtimeMessageHandler, {
+    type: "PHRASELET_IMPORT_CARDS", payload: { schemaVersion: 3, cards: [item] }
+  });
+  await restore({ ...card, enrichment: { status: "enriched", contextMeaning: "The shore." } });
+  await restore(card);
+  assert.equal(app.localStorage["phraselet.cards"][0].ai.contextMeaning, "The shore.");
+  await restore({ ...card, contextText: "The bank approved a loan." });
+  const [changed] = app.localStorage["phraselet.cards"];
+  assert.equal(changed.ai.contextMeaning, "");
+  assert.equal(changed.note, "keep");
 });

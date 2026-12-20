@@ -7,10 +7,13 @@ const { execFileSync } = require("node:child_process");
 const projectRoot = path.resolve(__dirname, "..");
 const packageScript = path.join(projectRoot, "scripts/package-extension.sh");
 
-test("base and AI development packages enforce their capability boundaries", () => {
+test("base, Nano and AI development packages enforce their capability boundaries", () => {
   execFileSync("sh", [packageScript, "base"], { cwd: projectRoot });
   execFileSync("sh", [packageScript, "ai-dev"], { cwd: projectRoot });
 
+  execFileSync("sh", [packageScript, "nano"], { cwd: projectRoot });
+  const nanoRoot = path.join(projectRoot, "dist/phraselet-nano");
+  const nanoManifest = readJson(path.join(nanoRoot, "manifest.json"));
   const baseRoot = path.join(projectRoot, "dist/phraselet-base");
   const aiRoot = path.join(projectRoot, "dist/phraselet-ai-dev");
   const baseManifest = readJson(path.join(baseRoot, "manifest.json"));
@@ -40,12 +43,23 @@ test("base and AI development packages enforce their capability boundaries", () 
     /OpenAI|api\.openai\.com|gpt-4|sk-|AI explanations|Add an .* API key/i
   );
 
+  assert.deepEqual(nanoManifest.permissions, baseManifest.permissions);
+  assert.equal(nanoManifest.host_permissions, undefined);
+  assert.equal(nanoManifest.optional_host_permissions, undefined);
+  assert.equal(nanoManifest.version, readJson(path.join(projectRoot, "package.json")).version);
+  assert.match(read(path.join(nanoRoot, "src/features.js")), /onDevice: true/);
+  const nanoFiles = listFiles(path.join(nanoRoot, "src"));
+  assert.doesNotMatch(nanoFiles.map(read).join("\n"), /openai|gpt-|api-key|apiKey|\bfetch\s*\(/i);
+  assert.match(read(path.join(nanoRoot, "src/enrichment/provider.js")), /LanguageModel.create/);
+  assert.equal(fs.existsSync(path.join(nanoRoot, "src/enrichment/openai.js")), false);
   assert.deepEqual(aiManifest.host_permissions, ["https://api.openai.com/*"]);
   assert.equal(fs.existsSync(path.join(aiRoot, "src/backup.js")), true);
   assert.equal(fs.existsSync(path.join(aiRoot, "src/library.js")), true);
   assert.match(aiFeatures, /aiEnrichment: true/);
   // Check the packaged imports. The background unit tests substitute this dependency.
-  for (const [root, manifest] of [[baseRoot, baseManifest], [aiRoot, aiManifest]]) {
+  for (const [root, manifest] of [[baseRoot, baseManifest], [nanoRoot, nanoManifest], [aiRoot, aiManifest]]) {
+    assert.equal(fs.existsSync(path.join(root, "eval")), false);
+    assert.equal(fs.existsSync(path.join(root, ".env.eval")), false);
     assert.equal(manifest.background.type, "module");
     const worker = read(path.join(root, manifest.background.service_worker));
     assert.match(worker, /import \{ createEnrichmentRuntime \} from "\.\/worker-enrichment\.js"/);

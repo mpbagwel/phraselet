@@ -1,4 +1,4 @@
-import { requestExplanation } from "./openai.js";
+import { requestExplanation, setupIssue } from "./provider.js";
 
 export function createEnrichmentRuntime({ getCards, getSettings, patchCard }) {
   const requests = new Map();
@@ -40,13 +40,14 @@ export function createEnrichmentRuntime({ getCards, getSettings, patchCard }) {
     }
 
     const settings = await getSettings();
-    if (!settings.apiKey) {
-      const error = "Add an OpenAI API key in Settings to explain this phrase.";
-      const updated = await patchCard(cardId, (currentCard) => isCurrent() ? ({
+    const issue = setupIssue(settings, card);
+    if (issue) {
+      const { status, error } = issue;
+      const updated = await patchCard(cardId, (currentCard) => isCurrent() && hasSameExplanationInput(currentCard, card) ? ({
         ...currentCard,
         ai: {
           ...currentCard.ai,
-          status: "needs_api_key",
+          status,
           error
         }
       }) : null);
@@ -66,7 +67,7 @@ export function createEnrichmentRuntime({ getCards, getSettings, patchCard }) {
     try {
       const explanation = await requestExplanation(card, settings, { signal: request.controller.signal });
       const updated = await patchCard(cardId, (currentCard) => {
-        if (!isCurrent() || !hasSameExplanationInput(currentCard, card)) {
+        if (!isCurrent() || currentCard.ai?.status !== "pending" || !hasSameExplanationInput(currentCard, card)) {
           return null;
         }
 
@@ -89,7 +90,7 @@ export function createEnrichmentRuntime({ getCards, getSettings, patchCard }) {
       return { ok: true, card: updated };
     } catch (error) {
       const updated = await patchCard(cardId, (currentCard) => {
-        if (!isCurrent() || !hasSameExplanationInput(currentCard, card)) {
+        if (!isCurrent() || currentCard.ai?.status !== "pending" || !hasSameExplanationInput(currentCard, card)) {
           return null;
         }
 

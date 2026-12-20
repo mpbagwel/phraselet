@@ -13,6 +13,7 @@ import { MAX_IMPORT_FILE_BYTES } from "./library.js";
 import { initTooltips } from "./tooltips.js";
 
 const CARDS_KEY = "phraselet.cards";
+const SETTINGS_KEY = "phraselet.settings";
 const BACKUP_REMINDER_KEY = "phraselet.backupReminder";
 const MAX_PHRASE_LENGTH = 500;
 const STATUS_LABELS = {
@@ -73,6 +74,7 @@ const bulkRestoreEl = document.querySelector("#bulk-restore");
 const bulkDeleteEl = document.querySelector("#bulk-delete");
 
 let cards = [];
+let localExplanations = false;
 let backupReminder = {};
 let pendingTagSelection = null;
 let selectionMode = false;
@@ -90,15 +92,23 @@ document.addEventListener("DOMContentLoaded", init);
 
 async function init() {
   initTooltips();
-  [cards, backupReminder] = await Promise.all([
+  const [initialCards, reminder, preferences] = await Promise.all([
     getCards(),
-    getBackupReminder()
+    getBackupReminder(),
+    FEATURES.onDevice ? chrome.storage.local.get(SETTINGS_KEY) : null
   ]);
+  cards = initialCards;
+  backupReminder = reminder;
+  localExplanations = preferences?.[SETTINGS_KEY]?.localExplanations === true;
   render();
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") {
       return;
+    }
+
+    if (FEATURES.onDevice && changes[SETTINGS_KEY]) {
+      localExplanations = changes[SETTINGS_KEY].newValue?.localExplanations === true;
     }
 
     if (changes[CARDS_KEY]) {
@@ -790,16 +800,18 @@ function renderCard(card) {
   const contextPanelId = disclosureId(card.id, "context");
   const editPanelId = disclosureId(card.id, "edit");
   const isArchived = cardStatus(card) === "archived";
+  const showExplanation = FEATURES.aiEnrichment && (!FEATURES.onDevice || localExplanations
+    || hasSavedExplanation(ai) || ai.status === "pending");
   const status = isArchived
     ? "Archived"
-    : FEATURES.aiEnrichment ? STATUS_LABELS[ai.status] || "" : "";
+    : showExplanation ? STATUS_LABELS[ai.status] || "" : "";
   const statusClass = isArchived
     ? "archived"
-    : FEATURES.aiEnrichment && Object.hasOwn(STATUS_LABELS, ai.status) ? ai.status : "";
+    : showExplanation && Object.hasOwn(STATUS_LABELS, ai.status) ? ai.status : "";
   const statusBadge = status
     ? `<span class="status-badge status-${statusClass}">${escapeHtml(status)}</span>`
     : "";
-  const enrichmentPanel = FEATURES.aiEnrichment ? renderUnderstanding(card, understandPanelId) : "";
+  const enrichmentPanel = showExplanation ? renderUnderstanding(card, understandPanelId) : "";
   const sourceUrl = safeSourceUrl(card.sourceUrl);
   const sourceLabel = cleanText(card.sourceTitle || hostnameFromUrl(sourceUrl));
   const source = sourceUrl
@@ -880,26 +892,30 @@ function renderUnderstanding(card, panelId) {
   const phrase = cleanText(card.selectedText).slice(0, 500);
   const savedContext = cleanText(card.contextText);
   const context = savedContext === phrase ? "" : savedContext.slice(0, 1200);
+  const needsContext = FEATURES.onDevice && !context;
   const examples = Array.isArray(ai.examples) ? ai.examples : [];
   return `
     <section id="${panelId}" class="card-disclosure-panel understanding-panel" data-panel-id="understand" aria-label="AI explanation" hidden>
-      ${hasExplanation && ai.contextMeaning ? `<div><h3>Meaning in context</h3><p>${escapeHtml(ai.contextMeaning)}</p></div>` : ""}
+      ${hasExplanation && ai.contextMeaning ? `<div><h3>${FEATURES.onDevice ? "Possible meaning in context" : "Meaning in context"}</h3><p>${escapeHtml(ai.contextMeaning)}</p></div>` : ""}
       ${hasExplanation && ai.summary ? `<div><h3>Plain meaning</h3><p>${escapeHtml(ai.summary)}</p></div>` : ""}
       ${examples.length ? `<div><h3>Generated example${examples.length === 1 ? "" : "s"}</h3><ul class="examples">${examples.map((example) => `<li>${escapeHtml(example)}</li>`).join("")}</ul></div>` : ""}
       ${Array.isArray(ai.relatedTerms) && ai.relatedTerms.length ? `<div><h3>Related terms</h3><p>${ai.relatedTerms.map(escapeHtml).join(", ")}</p></div>` : ""}
-      ${hasExplanation ? '<p class="understanding-help">AI can make mistakes.</p>' : ""}
+      ${hasExplanation ? `<p class="understanding-help">AI can make mistakes.${FEATURES.onDevice ? " Check the meaning against the original passage." : ""}</p>` : ""}
       ${ai.error ? `<p class="error-text" role="alert">${escapeHtml(ai.error)}</p>` : ""}
       ${pending ? `
         <p class="understanding-help" role="status">Explaining this phrase…</p>
         <div class="understanding-actions"><button data-action="clear-explanation" data-id="${cardId}" type="button">Cancel explanation</button></div>
       ` : ""}
-      ${!pending && !hasExplanation ? `
+      ${!pending && !hasExplanation && needsContext ? '<p class="understanding-help">Add surrounding text in Edit to explain this phrase in context.</p>' : ""}
+      ${!pending && !hasExplanation && !needsContext ? `
         ${!context ? '<p class="understanding-help">No surrounding context was saved. An explanation can cover general meaning only.</p>' : ""}
-        <details class="understanding-input"><summary>Text shared with the provider</summary>
+        <details class="understanding-input"><summary>${FEATURES.onDevice ? "Text used on this device" : "Text shared with the provider"}</summary>
           <h3>Saved phrase</h3><p>${escapeHtml(phrase)}</p>
           <h3>Saved context${savedContext.length > 1200 ? " (first 1,200 characters)" : ""}</h3><p>${context ? escapeHtml(context) : "No additional context."}</p>
         </details>
-        <p class="understanding-help">This sends the phrase and up to 1,200 characters of saved context to your AI provider. The explanation is saved on this device.</p>
+        <p class="understanding-help">${FEATURES.onDevice
+          ? "Chrome uses Gemini Nano on this device. The explanation is saved with this card."
+          : "This sends the phrase and up to 1,200 characters of saved context to your AI provider. The explanation is saved on this device."}</p>
         <div class="understanding-actions"><button data-action="enrich" data-id="${cardId}" type="button">Explain in context</button></div>
       ` : ""}
     </section>
