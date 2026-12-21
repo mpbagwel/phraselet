@@ -1,4 +1,4 @@
-# Phraselet Chrome Web Store listing — redesign draft
+# Phraselet Chrome Web Store listing — 0.3.0
 
 ## Product details
 

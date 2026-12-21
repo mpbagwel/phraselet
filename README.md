@@ -9,7 +9,7 @@ Phraselet is a local-first Chrome extension for saving words and phrases as you 
 1. In Chrome, visit `chrome://extensions`.
 2. Enable **Developer mode**.
 3. Choose **Load unpacked**.
-4. Select this repository folder for the base build. For the 0.2.0 release candidate, first run `npm run package:nano` and select `dist/phraselet-nano` instead. Use a separate Chrome profile for testing.
+4. Select this repository folder for the base build. For the 0.3.0 store build, first run `npm run package:nano` and select `dist/phraselet-nano` instead. Use a separate Chrome profile for testing.
 
 ## Using Phraselet
 
@@ -50,7 +50,7 @@ JSON imports accept files up to 32 MiB to accommodate formatted backups. The mer
 
 ## Packaging
 
-Run `npm run package:nano` to create `dist/phraselet-nano-0.2.0.zip`. This build uses Chrome’s built-in Gemini Nano on supported devices. It adds no host permissions or API credentials. See [release checks](RELEASE.md) before submission.
+Run `npm run package:nano` to create `dist/phraselet-nano-0.3.0.zip`. This build uses Chrome’s built-in Gemini Nano on supported devices. It adds no host permissions or API credentials. See [release checks](RELEASE.md) before submission.
 
 1. In Settings, look for **On-device explanations**. If Chrome offers a model download, start it and leave settings open until it finishes.
 2. Choose **On, when I ask** and save preferences. This feature defaults to off. Saving and editing never run the model.
