@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- Generated from popup.html and src/popup.js by scripts/render-store-screenshots.cjs. -->
+<html lang="en">
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Phraselet explanation screenshot</title><link rel="stylesheet" href="../../src/shared.css"><link rel="stylesheet" href="store.css"></head>
+  <body class="explanation-demo">
+    <main class="stage">
+      <article class="page-copy">
+        <span class="kicker">Phraselet</span>
+        <h1>Save a phrase.<br><em>Let AI explain it.</em></h1>
+        <p>We rarely remember an entire page. A few words can stay with us for years. Phraselet keeps the surrounding passage so AI can explain those words in context.</p>
+        <small>Illustrative AI response · English only on supported devices</small>
+      </article>
+      <div class="popup-wrap"><section class="popup-shell popup-mock">
+    <header class="topbar popup-topbar">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>Phraselet</h1>
+      </div>
+      <div class="popup-header-actions">
+        <button id="save-selection" class="primary-button quick-capture-button" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          <span>Save selection</span>
+        </button>
+        <div class="menu-shell">
+          <button id="library-actions" class="more-button" type="button" aria-label="Library actions" aria-expanded="false" aria-controls="library-menu">•••</button>
+
+        </div>
+
+      </div>
+    </header>
+
+    <section class="search-field" aria-label="Search cards">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+      <label class="sr-only" for="search">Search saved text, notes, tags, context, and sources</label>
+      <input id="search" type="search" placeholder="Search your library…" autocomplete="off" value="">
+      <div class="tag-filter-control" data-tooltip="Filter by tag">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"></path><circle cx="8.5" cy="7" r="2.5"></circle><circle cx="15.5" cy="17" r="2.5"></circle></svg>
+        <span id="tag-filter-label" aria-hidden="true"></span>
+        <select id="tag-filter" aria-label="Filter by tag"><option value="" selected="">All tags</option><option value="idioms">idioms</option><option value="sailing">sailing</option><option value="writing">writing</option></select>
+      </div>
+
+    </section>
+
+    <div class="library-toolbar">
+      <select id="view-filter" aria-label="Choose card view">
+        <option value="current" selected="">Current</option>
+        <option value="archived">Archived</option>
+        <option value="">All cards</option>
+      </select>
+      <span id="card-count" aria-live="polite">2 cards</span>
+      <button id="toggle-selection" class="text-button selection-toggle" type="button" aria-pressed="false">Select</button>
+    </div>
+
+    <div class="library-status">
+      <p id="library-status" class="status-line" role="status" aria-live="polite"></p>
+
+    </div>
+
+    <main id="cards" class="cards" aria-live="polite">
+    <article class="phrase-card is-expanded" data-card-id="store-card-1" data-reading="understand">
+
+      <h2><button type="button" class="card-title" data-action="toggle-card" aria-expanded="true" aria-controls="card-store-card-1-details">
+        <span>in the offing</span>
+      </button></h2>
+
+      <div class="card-meta">
+        <a class="source-link" href="https://example.org/notes/1" target="_blank" rel="noreferrer">
+        <span>A change in the weather</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9l6-6M3 3h6v6"></path></svg>
+      </a>
+
+        <div class="tag-labels"><span>idioms</span><span>sailing</span></div>
+      </div>
+      <div class="card-details" id="card-store-card-1-details">
+        <div class="reading-bar">
+          <div role="tablist" aria-label="Read saved phrase">
+            <button role="tab" id="card-store-card-1-context-tab" aria-controls="card-store-card-1-context" data-panel="context" data-action="toggle-panel" type="button" aria-selected="false" tabindex="-1">Context</button>
+            <button role="tab" id="card-store-card-1-understand-tab" aria-controls="card-store-card-1-understand" data-panel="understand" data-action="toggle-panel" type="button" aria-selected="true" tabindex="0">AI explanation</button>
+          </div>
+          <div class="menu-shell">
+            <button class="more-button" type="button" data-action="card-menu" aria-label="Card actions" aria-controls="card-store-card-1-actions" aria-expanded="false">•••</button>
+
+          </div>
+        </div>
+
+    <section id="card-store-card-1-understand" class="card-disclosure-panel understanding-panel" data-panel-id="understand" role="tabpanel" aria-labelledby="card-store-card-1-understand-tab" tabindex="0">
+      <div><h3>Possible meaning in context</h3><p>Here, “in the offing” means likely to happen soon. The crew turns back because they expect a storm, even though it hasn’t arrived.</p></div>
+
+      <p class="understanding-help">AI can make mistakes. Check the meaning against the original passage.</p>
+
+    </section>
+
+      </div>
+    </article>
+
+    <article class="phrase-card  " data-card-id="store-card-2" data-reading="context">
+
+      <h2><button type="button" class="card-title" data-action="toggle-card" aria-expanded="false" aria-controls="card-store-card-2-details">
+        <span>The street went quiet one window at a time.</span>
+      </button></h2>
+      <p class="card-note"><span class="sr-only">Note: </span>A way to describe a city falling asleep.</p>
+      <div class="card-meta">
+        <a class="source-link" href="https://example.org/notes/2" target="_blank" rel="noreferrer">
+        <span>The night shift</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9l6-6M3 3h6v6"></path></svg>
+      </a>
+
+        <div class="tag-labels"><span>writing</span></div>
+      </div>
+
+    </article>
+  </main>
+
+</section></div>
+    </main>
+  </body>
+</html>

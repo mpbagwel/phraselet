@@ -1,5 +1,16 @@
 # Phraselet Release Checklist
 
+## 0.3.0 — Excerpt · December 21, 2026
+
+- Browse a compact library with a new bookmark icon, quieter tags and underlined sources. Expand a phrase to see it highlighted in its original passage.
+- Switch between the passage and an optional on-device explanation. Use the entry menu for editing, tagging, related phrases, archiving or deletion. Archive and restore support undo. Deletion requires confirmation.
+- Find backups, imports and settings in the library menu. The tag filter now lists tags across the full library.
+- Refresh the [store description](STORE_LISTING.md), [five screenshots, icon and promo tile](store-assets/upload/README.md). The opening example uses fictional text and an illustrative explanation.
+
+**Store build** — `phraselet-nano-0.3.0.zip` from `npm run package:nano`. SHA-256 `d5f8e4da7bbb0ea8643b098d92ca8c40a472e4ddc6644ab45d461b98e499e317`. Permissions, storage format and AI provider are unchanged from 0.2.0.
+
+**Validation** — All 74 tests passed. Chrome for Testing preserved both current and archived cards, tags, notes, onboarding state and preferences through an unpacked upgrade from the submitted 0.2.0 ZIP. Verified the 430 px popup, editing, tag and archive actions, JSON backup, Markdown and CSV exports, and the unavailable-device message. Model setup, generation, cancellation and removal used a simulated model. A live model in the installed extension and a store-managed update remain unverified.
+
 ## 0.2.0 — Gemini Nano · Submitted December 20, 2026
 
 **Pending review at submission.** The [Chrome Web Store dashboard](https://chrome.google.com/u/1/webstore/devconsole/2aad3d87-ca97-46a9-a156-bd09c30626d6/hpkpdkhoflhmabngfmaboicnlonnmnkp/edit/status) confirmed receipt with automatic publication selected. Version 0.1.3 remained public.
@@ -22,7 +33,7 @@ Submitted `phraselet-nano-0.2.0.zip` from `npm run package:nano`. SHA-256 `7a990
 - [ ] Continue reviewing ambiguous and technical phrases. Nano acknowledged the ambiguity of “sanction” but overcommitted on “crane” and “duck”, missed a regional use of “table the motion” and explained “margin” imprecisely.
 - [x] Publish and verify the [store-linked privacy policy](https://phraselet-cards.dreamingbigdreams.chatgpt.site/privacy/), [Poppy Seed Labs policy](https://poppyseedlabs.com/phraselet/privacy/) and [support page](https://poppyseedlabs.com/phraselet/support/).
 - [x] Update the [listing](STORE_LISTING.md), single purpose and storage justification. Confirm Web history and Website content disclosures, upload the Nano build and submit for automatic publication after review.
-- [ ] After approval, verify the public listing and a store-managed upgrade from 0.1.3.
+- [x] Verified [the public listing](https://chromewebstore.google.com/detail/phraselet/hpkpdkhoflhmabngfmaboicnlonnmnkp) and dashboard showed 0.2.0 published on December 21, 2026. A store-managed upgrade from 0.1.3 was not verified.
 
 ## 0.1.3 — October 18, 2026
 

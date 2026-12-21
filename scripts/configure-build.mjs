@@ -20,7 +20,7 @@ if (aiEnrichment) {
   );
   manifest.description = "Save words and phrases from the web with source context and optional AI explanations.";
   if (onDevice) {
-    manifest.description = "Save words and phrases with their context. Get optional on-device explanations in Chrome.";
+    manifest.description = "Save phrases as you read. Get optional on-device AI explanations grounded in the original passage.";
     delete manifest.host_permissions;
   } else {
     manifest.host_permissions = ["https://api.openai.com/*"];

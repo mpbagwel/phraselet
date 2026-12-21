@@ -1,10 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <clipPath id="icon-shape"><rect width="128" height="128" rx="30"/></clipPath>
-  </defs>
-  <rect width="128" height="128" rx="30" fill="#416f86"/>
-  <circle cx="104" cy="20" r="46" fill="#ffffff" opacity=".07" clip-path="url(#icon-shape)"/>
-  <path d="M36 25c0-4 3-7 7-7h42c4 0 7 3 7 7v87L64 94l-28 18V25Z" fill="#ffffff"/>
-  <rect x="52" y="39" width="8" height="34" rx="4" fill="#416f86"/>
-  <rect x="68" y="39" width="8" height="34" rx="4" fill="#416f86"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<rect width="128" height="128" rx="28" fill="#305A73"/>
+<path fill="#fff" fill-rule="evenodd" d="M33 25Q33 19 39 19H89Q95 19 95 25V111L64 92L33 111Z M47 39H81Q83 39 83 41V47Q83 49 81 49H47Q45 49 45 47V41Q45 39 47 39Z M47 59H69Q71 59 71 61V67Q71 69 69 69H47Q45 69 45 67V61Q45 59 47 59Z"/>
 </svg>

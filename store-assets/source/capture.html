@@ -1,16 +1,24 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Phraselet capture screenshot</title><link rel="stylesheet" href="store.css"></head>
-  <body>
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Phraselet capture screenshot</title><link rel="stylesheet" href="../../src/shared.css"><link rel="stylesheet" href="store.css"></head>
+  <body class="capture-demo">
     <main class="stage">
-      <div class="browser-bar" aria-hidden="true"><span class="browser-dots"><i></i><i></i><i></i></span><div class="address"></div></div>
       <article class="page-copy">
-        <span class="kicker">Reading notes</span>
-        <h1>Why certain lines stay with us</h1>
-        <p>We rarely remember an entire page. More often, a single sentence carries the idea forward: <mark>attention turns passing language into something we can return to.</mark></p>
-        <p>Saving the source beside the phrase keeps that moment understandable later.</p>
-        <div class="shortcut">Save selection <kbd>Option+Shift+P</kbd></div>
+        <span class="kicker">Phraselet</span>
+        <h1>Save a phrase<br><em>as you read.</em></h1>
+        <p>Highlight a few words and save them with a shortcut or a right-click. The passage and source travel with them.</p>
+        <div class="shortcut"><kbd>Option</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> on Mac</div>
       </article>
+      <section class="reading-page">
+        <div class="address">example.org/notes/1</div>
+        <div class="passage">
+          <small>LOGBOOK &nbsp; / &nbsp; 01</small>
+          <h2>A change in the weather</h2>
+          <p>At sunrise the bay was as smooth as glass. By noon the gulls had gone quiet.</p>
+          <p>A cold wind picked up. With a storm <mark>in the offing</mark>, we cut the trip short and headed back to shore.</p>
+          <p>The first drops hit the deck just as we tied up at the dock.</p>
+        </div>
+      </section>
       <!-- Capture toast start -->
       <div id="phraselet-toast-host"><template shadowrootmode="open">
       <style>
@@ -32,11 +40,11 @@
           transform: translateY(8px);
           transition: opacity 150ms ease, transform 150ms ease;
         }
-        [data-toast][data-tone="success"] { background: #255f85; }
+        [data-toast][data-tone="success"] { background: #305a73; }
         [data-toast][data-tone="error"] { background: #a43d3d; }
         [data-toast][data-visible="true"] { opacity: 1; transform: translateY(0); }
       </style>
-      <div data-toast="" data-tone="success" data-visible="true" role="status" aria-live="polite">Saved "attention turns passing language into something we can return to."</div>
+      <div data-toast="" data-tone="success" data-visible="true" role="status" aria-live="polite">Saved "in the offing"</div>
     </template></div>
       <!-- Capture toast end -->
     </main>

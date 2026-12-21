@@ -1,4 +1,4 @@
-# Phraselet Chrome Web Store Listing — 0.2.0 submitted December 20, 2026
+# Phraselet Chrome Web Store listing — 0.3.0
 
 ## Product details
 
@@ -18,42 +18,19 @@ Phraselet lets users save, organize and understand selected words and phrases fr
 
 ## Summary
 
-Save words and phrases with their context. Get optional on-device explanations in Chrome.
+Save phrases as you read. Get optional on-device AI explanations grounded in the original passage.
 
-## Submitted description
+## Product description
 
-Phraselet lets you collect useful words and memorable phrases from across the web. Highlight text on a webpage, then save it with a keyboard shortcut, right-click, or the extension popup. Phraselet captures the phrase, nearby context, page title, and source link so you can remember what caught your attention—and where you found it.
+What does “in the offing” mean in a story about sailors heading back to shore? Phraselet’s on-device AI can explain the expression in context. The crew expects a storm soon, even though it hasn’t arrived. Keep the explanation with the passage so you can revisit both later.
 
-Search your library, add notes and tags, and archive phrases for later. Export a JSON backup to restore your cards, or take them to other apps with Markdown and CSV.
+Highlight a word, an idiom or a striking sentence as you read. A shortcut or right-click saves it with nearby text, the page title and a link back to the source. Selections longer than 500 characters are shortened at a word boundary.
 
-Want help interpreting a saved English phrase? On supported devices, enable on-device explanations in Settings. Open AI explanation on a card and choose Explain in context. Chrome may need to download Gemini Nano. The model runs on your device when you ask, using the phrase and up to 1,200 characters of saved context. It can misread a passage, especially a short one. You can remove an explanation without changing your note.
+On supported devices, Chrome’s Gemini Nano can explain English phrases using up to 1,200 characters of saved context. This feature is off by default and runs only when you ask. Chrome may need to download the model first. AI can misread a passage, so check the explanation against the original. You can remove it without losing your own notes.
 
-Phraselet keeps your library in Chrome on this device. It requires no account and sends no saved text to a remote AI service.
+Find a phrase again by searching for any words you remember from the passage. Add notes, group phrases with tags and archive what you’re finished with. Copy a few lines into your writing, export Markdown or CSV, or keep a complete JSON backup you can restore later.
 
-## Longer description draft
-
-Phraselet helps you keep the words and phrases worth returning to without interrupting your reading.
-
-Highlight text on a webpage and save it with a keyboard shortcut, the extension popup, or Chrome's context menu. Phraselet keeps the selected text, nearby context, page title, and source URL together so the phrase still makes sense later.
-
-Use Phraselet to:
-
-- Search your saved phrases, notes, and source context
-- Add notes and tags
-- Collapse all cards for a compact overview, then expand them to see the details
-- Archive phrases without deleting them, then restore them whenever needed
-- Add or remove tags across selected cards and archive or restore them together
-- Export a restorable JSON backup
-- Take your library to notes apps and spreadsheets with Markdown and CSV
-- Copy or export only the phrases you select
-
-Want help interpreting a saved English phrase? On supported devices, enable on-device explanations in Settings and choose Explain in context on a card. Chrome may need to download Gemini Nano. The model runs locally only when you ask. It uses the phrase and up to 1,200 characters of saved context. AI can misread a passage, especially a short one. Keep, export or remove the explanation separately from your note.
-
-Phraselet is local-first. The public version does not require an account, use analytics, show advertising, or send your phrase library to a remote service.
-
-Your library is not trapped in Phraselet. Keep a complete JSON backup for restoration, move readable Markdown into your notes, open CSV in a spreadsheet, or copy a focused selection wherever you need it.
-
-Selections longer than 500 characters are shortened at a word boundary.
+Your library stays in Chrome on this device. No account is required, and no saved text goes to a remote AI service.
 
 ## Permission explanations
 
@@ -67,7 +44,7 @@ Phraselet reads the current selection and nearby context after a save action. Th
 
 ### contextMenus
 
-Phraselet adds **Save to Phraselet** to Chrome's context menu when text is selected.
+Phraselet lets people save highlighted text by right-clicking it.
 
 ### storage
 
@@ -81,14 +58,6 @@ Phraselet does not use collected information for advertising, creditworthiness, 
 
 Certify compliance with the Chrome Web Store User Data Policy and Limited Use requirements after confirming the dashboard answers match the Nano candidate ZIP and published privacy policy.
 
-## Visual asset plan
+## Store graphics
 
-Prepared assets:
-
-- `store-assets/screenshots/01-capture.png` — capture feedback on a webpage
-- `store-assets/screenshots/02-library.png` — search, filters, notes, and tags
-- `store-assets/screenshots/03-bulk-actions.png` — compact selection toolbar with copy, export, and deletion
-- `store-assets/screenshots/04-portability.png` — JSON, Markdown, CSV, and backup reminder
-- `store-assets/screenshots/05-collapsed.png` — compact library overview with Expand all
-- `store-assets/promo-440x280.png` — small promotional image
-- `assets/icon-128.png` — padded store icon
+The [upload guide](store-assets/upload/README.md) lists the five screenshots in order, the promo tile and the store icon. The opening pair shows an illustrative AI explanation followed by its source passage. All examples use fictional reading material.

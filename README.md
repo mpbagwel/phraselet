@@ -9,13 +9,14 @@ Phraselet is a local-first Chrome extension for saving words and phrases as you 
 1. In Chrome, visit `chrome://extensions`.
 2. Enable **Developer mode**.
 3. Choose **Load unpacked**.
-4. Select this repository folder for the base build. For the 0.2.0 release candidate, first run `npm run package:nano` and select `dist/phraselet-nano` instead. Use a separate Chrome profile for testing.
+4. Select this repository folder for the base build. For the 0.3.0 store build, first run `npm run package:nano` and select `dist/phraselet-nano` instead. Use a separate Chrome profile for testing.
 
 ## Using Phraselet
 
 1. Highlight a word or phrase on a regular webpage.
 2. Press `Alt+Shift+P` (`Option+Shift+P` on macOS) or right-click and choose **Save to Phraselet**. You can change the shortcut in Phraselet's **Settings → Change shortcut**.
-3. Open the extension popup to review your saved cards.
+3. Open the extension popup and expand a phrase to read it in context. The card’s **⋯** menu contains editing, tagging and archive actions.
+4. Use **⋯** beside **Save selection** to expand or collapse all visible cards, import, export or open settings.
 
 Selections over 500 characters are shortened at the nearest word boundary before they're saved.
 
@@ -49,12 +50,12 @@ JSON imports accept files up to 32 MiB to accommodate formatted backups. The mer
 
 ## Packaging
 
-Run `npm run package:nano` to create `dist/phraselet-nano-0.2.0.zip`. This build uses Chrome’s built-in Gemini Nano on supported devices. It adds no host permissions or API credentials. See [release checks](RELEASE.md) before submission.
+Run `npm run package:nano` to create `dist/phraselet-nano-0.3.0.zip`. This build uses Chrome’s built-in Gemini Nano on supported devices. It adds no host permissions or API credentials. See [release checks](RELEASE.md) before submission.
 
 1. In Settings, look for **On-device explanations**. If Chrome offers a model download, start it and leave settings open until it finishes.
 2. Choose **On, when I ask** and save preferences. This feature defaults to off. Saving and editing never run the model.
-3. For a saved English phrase, open **AI explanation > Explain in context**. If the card has no surrounding text, add it under **Edit** first.
-4. Check the suggested reading against the source. Cancel while working or use **Edit > Remove AI explanation** to discard the result. Changing the phrase or context clears its previous explanation. Turning the feature off keeps saved results readable.
+3. Expand a saved English phrase and choose **AI explanation > Explain in context**. If the card has no surrounding text, add it under **⋯ > Edit** first.
+4. Check the suggested reading against the source. Cancel while working or use **⋯ > Edit > Remove AI explanation** to discard the result. Changing the phrase or context clears its previous explanation. Turning the feature off keeps saved results readable.
 
 `npm run package` still builds the AI-free base variant. The internal OpenAI build and local comparison tool remain separate.
 
@@ -68,7 +69,7 @@ Run `npm run package:ai-dev`, then load the unpacked `dist/phraselet-ai-dev` dir
 2. Save a phrase with nearby context. Capture and editing don't make AI requests.
 3. Open the card's **AI explanation** panel. Review **Text shared with the provider**, then choose **Explain in context**.
 4. Review **Meaning in context**, **Plain meaning**, and an optional **Generated example**. Interpretations may be mistaken,  while missing context is explicitly identified.
-5. Use **Edit > Remove AI explanation** to keep only the original card, or **Cancel explanation** while a request is pending. Editing the phrase or context clears the explanation without requesting a replacement.
+5. Use **⋯ > Edit > Remove AI explanation** to keep only the original card, or **Cancel explanation** while a request is pending. Editing the phrase or context clears the explanation without requesting a replacement.
 
 The prototype sends only the phrase and up to 1,200 characters of saved context. See [AI privacy notes](PRIVACY-AI.md) and the [manual evaluation guide](AI-PROTOTYPE.md).
 
