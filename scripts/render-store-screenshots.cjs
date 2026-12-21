@@ -18,7 +18,10 @@ const scenes = [
   ["portability", "05-portability", "portability"]
 ];
 const sceneCopy = {
-  explanation: ["What does it<br>mean <em>here?</em>", "Ask AI to explain an English phrase using the passage you saved. On supported devices, Chrome runs the model locally."],
+  explanation: [
+    "Save a phrase.<br><em>Let AI explain it.</em>",
+    "We rarely remember an entire page. A few words can stay with us for years. Phraselet keeps the surrounding passage so AI can explain those words in context."
+  ],
   library: ["Back to the<br><em>original passage.</em>", "Find a phrase by a word, a note or a tag. Read the lines around it and follow the link back to the source."],
   bulk: ["A reading list<br><em>of your own.</em>", "Group phrases by topic, copy a few lines for a draft or archive a whole project at once."],
   portability: ["Take your<br><em>words with you.</em>", "Bring your collection into a notes app with Markdown, open it in a spreadsheet with CSV or keep a restorable JSON backup."]
@@ -116,7 +119,7 @@ async function snapshotPopup(browser, scene) {
         <span class="kicker">Phraselet</span>
         <h1>${sceneCopy[scene][0]}</h1>
         <p>${sceneCopy[scene][1]}</p>
-        ${scene === "explanation" ? "<small>Illustrative AI response · English only</small>" : ""}
+        ${scene === "explanation" ? "<small>Illustrative AI response · English only on supported devices</small>" : ""}
       </article>
       <div class="popup-wrap">${markup}</div>
     </main>
