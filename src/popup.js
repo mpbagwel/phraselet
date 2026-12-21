@@ -17,7 +17,6 @@ const SETTINGS_KEY = "phraselet.settings";
 const BACKUP_REMINDER_KEY = "phraselet.backupReminder";
 const MAX_PHRASE_LENGTH = 500;
 const STATUS_LABELS = {
-  enriched: "Explained",
   pending: "Thinking",
   needs_api_key: "Needs key",
   error: "Error"
@@ -38,13 +37,15 @@ const deleteTagEl = document.querySelector("#delete-tag");
 const saveSelectionEl = document.querySelector("#save-selection");
 const optionsEl = document.querySelector("#open-options");
 const exportCardsEl = document.querySelector("#export-cards");
-const exportMenuShellEl = document.querySelector("#export-menu-shell");
+const libraryActionsEl = document.querySelector("#library-actions");
+const libraryMenuEl = document.querySelector("#library-menu");
 const exportMenuEl = document.querySelector("#export-menu");
 const importCardsEl = document.querySelector("#import-cards");
 const importFileEl = document.querySelector("#import-file");
 const backupReminderEl = document.querySelector("#backup-reminder");
 const backupNowEl = document.querySelector("#backup-now");
 const backupLaterEl = document.querySelector("#backup-later");
+const undoMoveEl = document.querySelector("#undo-move");
 const libraryStatusEl = document.querySelector("#library-status");
 const toggleSelectionEl = document.querySelector("#toggle-selection");
 const toggleCardsEl = document.querySelector("#toggle-cards");
@@ -78,10 +79,11 @@ let localExplanations = false;
 let backupReminder = {};
 let pendingTagSelection = null;
 let selectionMode = false;
-let cardsCollapsed = false;
+let menuButton = null;
+let lastMove = null;
 const cardUiState = new Map();
 const selectedCardIds = new Set();
-const openCardTagEditors = new Set();
+const expandedCardIds = new Set();
 const bulkTagDraft = new Map();
 let bulkPanel = null;
 let bulkPanelOrigin = null;
@@ -123,8 +125,8 @@ async function init() {
           selectedCardIds.delete(id);
         }
       });
-      [...openCardTagEditors].forEach((id) => {
-        if (!currentIds.has(id)) openCardTagEditors.delete(id);
+      [...expandedCardIds].forEach((id) => {
+        if (!currentIds.has(id)) expandedCardIds.delete(id);
       });
       [...cardUiState.keys()].forEach((id) => {
         if (!currentIds.has(id)) cardUiState.delete(id);
@@ -171,20 +173,33 @@ optionsEl.addEventListener("click", () => {
   chrome.runtime.openOptionsPage();
 });
 
-exportCardsEl.addEventListener("click", toggleExportMenu);
+libraryActionsEl.addEventListener("click", () => toggleMenu(libraryActionsEl));
+exportCardsEl.addEventListener("click", () => showExportChoices(true));
+document.querySelector("#export-back").addEventListener("click", () => showExportChoices(false));
 exportMenuEl.addEventListener("click", exportFromMenu);
-document.addEventListener("click", closeExportMenuFromOutside);
-document.addEventListener("keydown", closeExportMenuWithKeyboard);
-
-importCardsEl.addEventListener("click", () => {
-  importFileEl.click();
+importCardsEl.addEventListener("click", () => importFileEl.click());
+document.addEventListener("click", (event) => {
+  if (!menuButton || menuButton === event.target) return;
+  if (event.target.closest("#export-cards, #export-back")) return;
+  closeMenu();
+});
+document.addEventListener("focusin", (event) => {
+  if (menuButton && !menuButton.parentElement.contains(event.target)) closeMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !menuButton) return;
+  event.preventDefault();
+  if (!exportMenuEl.hidden) showExportChoices(false);
+  else closeMenu(true);
 });
 
 importFileEl.addEventListener("change", importCards);
 toggleSelectionEl.addEventListener("click", toggleSelectionMode);
 toggleCardsEl.addEventListener("click", () => {
-  cardsCollapsed = !cardsCollapsed;
-  renderCardsView();
+  const expand = toggleCardsEl.getAttribute("aria-expanded") !== "true";
+  cardsEl.querySelectorAll("[data-card-id]").forEach((card) => setExpanded(card, expand));
+  updateExpandAll();
+  closeMenu(true);
 });
 bulkSelectAllEl.addEventListener("change", toggleAllMatchingCards);
 clearSelectionEl.addEventListener("click", clearBulkSelection);
@@ -254,6 +269,30 @@ manageTagEl.addEventListener("click", toggleTagManager);
 tagManagerFormEl.addEventListener("submit", renameSelectedTag);
 deleteTagEl.addEventListener("click", deleteSelectedTag);
 
+undoMoveEl.addEventListener("click", async () => {
+  if (!lastMove) return;
+  const { id, operation } = lastMove;
+  lastMove = null;
+  undoMoveEl.hidden = true;
+  try {
+    await updateSelectedCard(id, operation);
+    showLibraryStatus("Move undone.");
+    findCardElement(id)?.querySelector(".card-title").focus();
+  } catch (error) {
+    showLibraryStatus(error.message, true);
+  }
+});
+
+cardsEl.addEventListener("keydown", (event) => {
+  const tab = event.target.closest('[role="tab"]');
+  if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];
+  const next = event.key === "Home" ? tabs[0] : event.key === "End" ? tabs.at(-1) : tabs.find(item => item !== tab);
+  next?.focus();
+  next?.click();
+});
+
 cardsEl.addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) {
@@ -262,21 +301,36 @@ cardsEl.addEventListener("click", async (event) => {
 
   const { action, id } = button.dataset;
 
-  if (action === "toggle-tag-editor") {
-    const form = button.closest("[data-card-id]").querySelector('form[data-action="add-tag"]');
-    form.hidden = !form.hidden;
-    button.setAttribute("aria-expanded", String(!form.hidden));
-    button.querySelector(".disclosure-symbol").textContent = form.hidden ? "+" : "−";
-    if (form.hidden) openCardTagEditors.delete(id);
-    else {
-      openCardTagEditors.add(id);
-      form.elements.namedItem("tag").focus();
+  if (action === "toggle-card") {
+    const card = button.closest("[data-card-id]");
+    if (selectionMode) {
+      card.querySelector("input[data-action=select-card]").click();
+    } else {
+      toggleCard(card);
     }
     return;
   }
 
+  if (action === "card-menu") {
+    toggleMenu(button);
+    return;
+  }
+
+  if (action === "cancel-panel") {
+    const card = button.closest("[data-card-id]");
+    button.form.reset();
+    returnToReading(card);
+    return;
+  }
+
   if (action === "toggle-panel") {
-    toggleCardPanel(button);
+    const card = button.closest("[data-card-id]");
+    const panel = button.dataset.panel;
+    closeMenu(true);
+    showPanel(card, panel);
+    if (panel === "edit" || panel === "add-tag" || panel === "related") {
+      card.querySelector(`[data-panel-id="${panel}"] ${panel === "related" ? "button" : "input"}`)?.focus();
+    }
     return;
   }
 
@@ -291,13 +345,20 @@ cardsEl.addEventListener("click", async (event) => {
     }
 
     if (action === "delete") {
-      await deleteCard(id);
+      closeMenu(true);
+      if (window.confirm("Delete this card? This cannot be undone.")) await updateSelectedCard(id, "delete");
     }
 
     if (action === "toggle-archive") {
       const card = cards.find((candidate) => candidate.id === id);
       if (card) {
-        await updateSelectedCard(id, cardStatus(card) === "archived" ? "restore" : "archive");
+        const archived = cardStatus(card) === "archived";
+        const result = await updateSelectedCard(id, archived ? "restore" : "archive");
+        if (result.changed) {
+          lastMove = { id, operation: archived ? "archive" : "restore" };
+          showLibraryStatus(archived ? "Entry restored" : "Entry archived", false, true);
+          undoMoveEl.focus();
+        }
       }
     }
 
@@ -348,7 +409,14 @@ cardsEl.addEventListener("submit", async (event) => {
 
   try {
     if (form.dataset.action === "edit-card") {
-      await saveCardEdits(form);
+      const saved = await saveCardEdits(form);
+      if (saved) {
+        const card = findCardElement(form.dataset.id);
+        if (card) {
+          card.querySelector("form[data-action=edit-card]").reset();
+          returnToReading(card);
+        }
+      }
       return;
     }
 
@@ -381,7 +449,7 @@ cardsEl.addEventListener("submit", async (event) => {
     const currentInput = currentForm?.elements.namedItem("tag");
     if (currentInput) {
       currentInput.value = "";
-      if (openCardTagEditors.has(card.id)) currentInput.focus();
+      if (!currentForm.hidden) currentInput.focus();
     }
   } catch (error) {
     showLibraryStatus(error instanceof Error ? error.message : "Could not save changes", true);
@@ -424,6 +492,7 @@ async function saveCardEdits(form) {
     .filter(([field, value]) => value !== (card[field] || "")));
   await mutateLibrary({ type: "PHRASELET_UPDATE_CARD", cardId: card.id, changes });
   showLibraryStatus("Saved changes.");
+  return true;
 }
 
 function toggleSelectionMode() {
@@ -480,7 +549,7 @@ function toggleBulkPanel(panel, origin) {
 function openBulkPanel(panel, origin) {
   if (bulkBusy || !selectedCardIds.size) return;
   closeBulkPanels();
-  closeExportMenu();
+  closeMenu();
   bulkPanel = panel;
   bulkPanelOrigin = origin;
   panel.hidden = false;
@@ -632,6 +701,11 @@ function setBulkControlsDisabled(disabled) {
   toggleSelectionEl.disabled = disabled;
 }
 
+function findCardElement(id) {
+  return [...cardsEl.querySelectorAll("[data-card-id]")]
+    .find((candidate) => candidate.dataset.cardId === id);
+}
+
 function focusCard(id) {
   searchEl.value = "";
   tagFilterEl.value = "";
@@ -640,12 +714,13 @@ function focusCard(id) {
   closeTagManager();
   render();
 
-  const cardEl = [...cardsEl.querySelectorAll("[data-card-id]")]
-    .find((candidate) => candidate.dataset.cardId === id);
+  const cardEl = findCardElement(id);
   if (!cardEl) {
     return;
   }
 
+  if (!expandedCardIds.has(id)) toggleCard(cardEl);
+  cardEl.querySelector(".card-title").focus();
   cardEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
   cardEl.classList.add("is-focused");
   setTimeout(() => cardEl.classList.remove("is-focused"), 1600);
@@ -660,10 +735,9 @@ function rememberCardUiState() {
       if (field.value !== field.defaultValue) edits[field.name] = field.value;
     });
     const tagValue = cardEl.querySelector('form[data-action="add-tag"] input')?.value || "";
-    const panels = [...cardEl.querySelectorAll("[data-panel-id]")]
-      .filter((panel) => !panel.hidden).map((panel) => panel.dataset.panelId);
-    const id = cardEl.dataset.cardId;
-    if (Object.keys(edits).length || tagValue || panels.length) cardUiState.set(id, { edits, tagValue, panels });
+    const panel = cardEl.querySelector("[data-panel-id]:not([hidden])")?.dataset.panelId;
+    const { cardId: id, reading } = cardEl.dataset;
+    if (Object.keys(edits).length || tagValue || panel !== "context") cardUiState.set(id, { edits, tagValue, panel, reading });
     else cardUiState.delete(id);
   });
 }
@@ -671,6 +745,9 @@ function rememberCardUiState() {
 function restoreCardUiState() {
   cardsEl.querySelectorAll("[data-card-id]").forEach((cardEl) => {
     const state = cardUiState.get(cardEl.dataset.cardId);
+    setExpanded(cardEl, expandedCardIds.has(cardEl.dataset.cardId));
+    cardEl.dataset.reading = state?.reading || "context";
+    showPanel(cardEl, state?.panel || "context");
     if (!state) return;
     const form = cardEl.querySelector('form[data-action="edit-card"]');
     Object.entries(state.edits).forEach(([name, value]) => {
@@ -679,18 +756,35 @@ function restoreCardUiState() {
     });
     const tagInput = cardEl.querySelector('form[data-action="add-tag"] input');
     if (tagInput) tagInput.value = state.tagValue;
-    cardEl.querySelectorAll('button[data-action="toggle-panel"]').forEach((button) => {
-      if (state.panels.includes(button.dataset.panel)) toggleCardPanel(button);
-    });
   });
 }
 
-function renderCardsView() {
-  cardsEl.classList.toggle("is-collapsed", cardsCollapsed);
-  toggleCardsEl.textContent = cardsCollapsed ? "Expand all" : "Collapse all";
-  toggleCardsEl.setAttribute("aria-label", cardsCollapsed ? "Expand all cards" : "Collapse all cards");
-  toggleCardsEl.setAttribute("aria-expanded", String(!cardsCollapsed));
-  toggleCardsEl.disabled = cards.length === 0;
+function setExpanded(card, expanded) {
+  const id = card.dataset.cardId;
+  if (expanded) expandedCardIds.add(id);
+  else expandedCardIds.delete(id);
+  const open = expanded && !selectionMode;
+  card.classList.toggle("is-expanded", open);
+  card.querySelector(".card-details").hidden = !open;
+  if (!selectionMode) card.querySelector(".card-title").setAttribute("aria-expanded", String(open));
+}
+
+function toggleCard(card) {
+  const opening = !expandedCardIds.has(card.dataset.cardId);
+  if (opening) {
+    cardsEl.querySelectorAll(".is-expanded").forEach((other) => setExpanded(other, false));
+  }
+  setExpanded(card, opening);
+  updateExpandAll();
+  if (opening) card.querySelector(".reading-bar").scrollIntoView({ block: "nearest" });
+}
+
+function updateExpandAll() {
+  const visible = cardsEl.querySelectorAll("[data-card-id]");
+  const allOpen = visible.length > 0 && [...visible].every(card => expandedCardIds.has(card.dataset.cardId));
+  toggleCardsEl.textContent = allOpen ? "Collapse all" : "Expand all";
+  toggleCardsEl.setAttribute("aria-expanded", String(allOpen));
+  toggleCardsEl.disabled = selectionMode || !visible.length;
 }
 
 function render() {
@@ -709,20 +803,15 @@ function render() {
     : cardCount(visibleCards.length);
   exportCardsEl.disabled = cards.length === 0;
   toggleSelectionEl.disabled = bulkBusy || (cards.length === 0 && !selectionMode);
-  if (!cards.length) {
-    closeExportMenu();
-  }
+  closeMenu();
   renderBackupReminder();
   renderBulkActions(visibleCards);
-  renderCardsView();
 
-  if (!visibleCards.length) {
-    cardsEl.innerHTML = emptyState(query, selectedTag, selectedStatus);
-    return;
-  }
-
-  cardsEl.innerHTML = visibleCards.map(renderCard).join("");
+  cardsEl.innerHTML = visibleCards.length
+    ? visibleCards.map(renderCard).join("")
+    : emptyState(query, selectedTag, selectedStatus);
   restoreCardUiState();
+  updateExpandAll();
   if (focusedTagId) {
     const form = [...cardsEl.querySelectorAll('form[data-action="add-tag"]')]
       .find((candidate) => candidate.dataset.id === focusedTagId && !candidate.hidden);
@@ -749,6 +838,7 @@ function getVisibleCards(
 }
 
 function renderBulkActions(visibleCards) {
+  cardsEl.classList.toggle("is-selecting", selectionMode);
   bulkActionsEl.hidden = !selectionMode;
   toggleSelectionEl.textContent = selectionMode ? "Done" : "Select";
   toggleSelectionEl.setAttribute("aria-pressed", String(selectionMode));
@@ -804,34 +894,23 @@ function renderCard(card) {
     || hasSavedExplanation(ai) || ai.status === "pending");
   const status = isArchived
     ? "Archived"
-    : showExplanation ? STATUS_LABELS[ai.status] || "" : "";
-  const statusClass = isArchived
-    ? "archived"
-    : showExplanation && Object.hasOwn(STATUS_LABELS, ai.status) ? ai.status : "";
-  const statusBadge = status
-    ? `<span class="status-badge status-${statusClass}">${escapeHtml(status)}</span>`
-    : "";
-  const enrichmentPanel = showExplanation ? renderUnderstanding(card, understandPanelId) : "";
+    : showExplanation && Object.hasOwn(STATUS_LABELS, ai.status) ? STATUS_LABELS[ai.status] : "";
   const sourceUrl = safeSourceUrl(card.sourceUrl);
-  const sourceLabel = cleanText(card.sourceTitle || hostnameFromUrl(sourceUrl));
+  const sourceLabel = cleanText(card.sourceTitle) || hostnameFromUrl(sourceUrl);
   const source = sourceUrl
     ? `<a class="source-link" href="${escapeAttribute(sourceUrl)}" target="_blank" rel="noreferrer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8"/><path d="M18 13v6H5V6h6"/></svg>
         <span>${escapeHtml(sourceLabel)}</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9l6-6M3 3h6v6"/></svg>
       </a>`
     : sourceLabel ? `<span class="source-label">${escapeHtml(sourceLabel)}</span>` : "";
-  const tags = renderTags(card, cardId);
+  const tags = normalizeTags(card.tags);
+  const labels = tags.map(tag => `<span>${escapeHtml(tag)}</span>`).join("");
+  const extra = tags.length > 2
+    ? `<button class="extra-tags" data-action="toggle-card" type="button" aria-label="Show ${tags.length - 2} more tags">+${tags.length - 2}</button>` : "";
   const tagFormId = disclosureId(card.id, "add-tag");
-  const tagEditorOpen = openCardTagEditors.has(card.id);
-  const note = card.note
-    ? `<p class="card-note" data-card-details><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg><span class="sr-only">Note: </span><span class="card-note-text">${escapeHtml(card.note)}</span></p>`
-    : "";
+  const detailsId = disclosureId(card.id, "details");
+  const menuId = disclosureId(card.id, "actions");
   const relatedPhrases = renderRelatedPhrases(card, relatedPanelId);
-  const editor = renderCardEditor(card, cardId, editPanelId);
-  const contextText = cleanText(card.contextText);
-  const context = contextText && contextText !== cleanText(card.selectedText)
-    ? `<div id="${contextPanelId}" class="card-disclosure-panel source-context" data-panel-id="context" hidden><p>${escapeHtml(card.contextText)}</p></div>`
-    : "";
   const isSelected = selectedCardIds.has(card.id);
   const selector = selectionMode
     ? `<label class="card-selector">
@@ -842,40 +921,53 @@ function renderCard(card) {
 
   return `
     <article class="phrase-card ${isArchived ? "is-archived" : ""} ${isSelected ? "is-selected" : ""}" data-card-id="${cardId}">
-      <div class="card-header">
-        <div class="card-title-row">
-          ${selector}
-          <h2>${escapeHtml(card.selectedText)}</h2>
+      ${selector}
+      <h2><button type="button" class="card-title" data-action="toggle-card"
+        ${selectionMode ? `aria-pressed="${isSelected}"` : `aria-expanded="false" aria-controls="${detailsId}"`}>
+        <span>${escapeHtml(card.selectedText)}</span>
+      </button></h2>
+      ${card.note ? `<p class="card-note"><span class="sr-only">Note: </span>${escapeHtml(card.note)}</p>` : ""}
+      ${source || status || labels ? `<div class="card-meta">
+        ${source}
+        ${status ? `<span class="status-badge">${escapeHtml(status)}</span>` : ""}
+        ${labels ? `<div class="tag-labels">${labels}${selectionMode ? "" : extra}</div>` : ""}
+      </div>` : ""}
+      <div class="card-details" id="${detailsId}" hidden>
+        <div class="reading-bar">
+          <div role="tablist" aria-label="Read saved phrase">
+            ${renderReadingTab("context", "Context", contextPanelId)}
+            ${showExplanation ? renderReadingTab("understand", "AI explanation", understandPanelId) : ""}
+          </div>
+          <div class="menu-shell">
+            <button class="more-button" type="button" data-action="card-menu" aria-label="Card actions" aria-controls="${menuId}" aria-expanded="false">•••</button>
+            <div id="${menuId}" class="action-menu" hidden>
+              ${renderDisclosureControl("edit", "Edit", editPanelId)}
+              ${renderDisclosureControl("add-tag", "Add tag", tagFormId)}
+              ${relatedPhrases ? renderDisclosureControl("related", "Related", relatedPanelId) : ""}
+              <hr>
+              <button data-action="toggle-archive" data-id="${cardId}" type="button">${isArchived ? "Restore" : "Archive"}</button>
+              <button class="delete-action" data-action="delete" data-id="${cardId}" type="button">Delete</button>
+            </div>
+          </div>
         </div>
-        ${statusBadge}
+        <div id="${contextPanelId}" role="tabpanel" aria-labelledby="${contextPanelId}-tab" tabindex="0" class="card-disclosure-panel source-context" data-panel-id="context" hidden><p>${renderContext(card)}</p></div>
+        ${showExplanation ? renderUnderstanding(card, understandPanelId) : ""}
+        ${renderCardEditor(card, cardId, editPanelId)}
+        ${renderCardTagEditor(card, cardId, tagFormId)}
+        ${relatedPhrases?.panel || ""}
       </div>
-      ${note}
-      ${tags}
-      <div class="card-disclosures" data-card-details>
-        <div class="card-disclosure-controls">
-          ${enrichmentPanel ? renderDisclosureControl("understand", "AI explanation", understandPanelId) : ""}
-          ${context ? renderDisclosureControl("context", "Context", contextPanelId) : ""}
-          ${renderDisclosureControl("edit", "Edit", editPanelId)}
-          <button class="add-tag-toggle" data-action="toggle-tag-editor" data-id="${cardId}" type="button" aria-expanded="${tagEditorOpen}" aria-controls="${tagFormId}"><span class="disclosure-symbol" aria-hidden="true">${tagEditorOpen ? "−" : "+"}</span>Add tag</button>
-          ${relatedPhrases ? renderDisclosureControl("related", "Related", relatedPanelId) : ""}
-        </div>
-        <div class="card-disclosure-panels">
-          ${enrichmentPanel}
-          ${context}
-          ${editor}
-          ${renderCardTagEditor(card, cardId, tagFormId)}
-          ${relatedPhrases ? relatedPhrases.panel : ""}
-        </div>
-      </div>
-      <footer class="card-footer" data-card-details>
-        <div>${source}</div>
-        <div class="card-actions">
-          <button data-action="toggle-archive" data-id="${cardId}" type="button">${isArchived ? "Restore" : "Archive"}</button>
-          <button class="delete-action" data-action="delete" data-id="${cardId}" type="button">Delete</button>
-        </div>
-      </footer>
     </article>
   `;
+}
+
+function renderContext(card) {
+  const text = cleanText(card.contextText);
+  const phrase = cleanText(card.selectedText);
+  if (!text || text === phrase) return "No surrounding text was saved.";
+  const index = text.toLowerCase().indexOf(phrase.toLowerCase());
+  if (index < 0 || !phrase) return escapeHtml(text);
+  const end = index + phrase.length;
+  return escapeHtml(text.slice(0, index)) + `<mark>${escapeHtml(text.slice(index, end))}</mark>` + escapeHtml(text.slice(end));
 }
 
 function hasSavedExplanation(ai) {
@@ -895,7 +987,7 @@ function renderUnderstanding(card, panelId) {
   const needsContext = FEATURES.onDevice && !context;
   const examples = Array.isArray(ai.examples) ? ai.examples : [];
   return `
-    <section id="${panelId}" class="card-disclosure-panel understanding-panel" data-panel-id="understand" aria-label="AI explanation" hidden>
+    <section id="${panelId}" class="card-disclosure-panel understanding-panel" data-panel-id="understand" role="tabpanel" aria-labelledby="${panelId}-tab" tabindex="0" hidden>
       ${hasExplanation && ai.contextMeaning ? `<div><h3>${FEATURES.onDevice ? "Possible meaning in context" : "Meaning in context"}</h3><p>${escapeHtml(ai.contextMeaning)}</p></div>` : ""}
       ${hasExplanation && ai.summary ? `<div><h3>Plain meaning</h3><p>${escapeHtml(ai.summary)}</p></div>` : ""}
       ${examples.length ? `<div><h3>Generated example${examples.length === 1 ? "" : "s"}</h3><ul class="examples">${examples.map((example) => `<li>${escapeHtml(example)}</li>`).join("")}</ul></div>` : ""}
@@ -932,7 +1024,7 @@ function renderTags(card, cardId) {
       data-tag="${escapeAttribute(tag)}"
       type="button"
       aria-label="Remove tag ${escapeAttribute(tag)}"
-    >${escapeHtml(tag)} <span aria-hidden="true">x</span></button>
+    >${escapeHtml(tag)} <span aria-hidden="true">×</span></button>
   `).join("");
 
   return tagButtons ? `<div class="tag-controls" role="group" aria-label="Tags">${tagButtons}</div>` : "";
@@ -940,9 +1032,11 @@ function renderTags(card, cardId) {
 
 function renderCardTagEditor(card, cardId, formId) {
   return `
-    <form id="${formId}" class="card-tag-editor card-disclosure-panel" data-action="add-tag" data-id="${cardId}" ${openCardTagEditors.has(card.id) ? "" : "hidden"}>
+    <form id="${formId}" class="card-tag-editor card-disclosure-panel" data-action="add-tag" data-id="${cardId}" data-panel-id="add-tag" hidden>
+      ${renderTags(card, cardId)}
       <input name="tag" type="text" maxlength="40" placeholder="Tag name" aria-label="Add a tag to ${escapeAttribute(card.selectedText)}" list="tag-suggestions" autocomplete="off">
-      <button type="submit" data-tooltip="Add tag" aria-label="Add tag">+</button>
+      <button type="button" class="text-button" data-action="cancel-panel">Cancel</button>
+      <button type="submit" class="secondary-button">Add tag</button>
     </form>
   `;
 }
@@ -1003,7 +1097,10 @@ function renderCardEditor(card, cardId, panelId) {
           <span>Source context</span>
           <textarea name="contextText" maxlength="3000" rows="4">${escapeHtml(card.contextText)}</textarea>
         </label>
-        <button class="primary-button" type="submit">Save changes</button>
+        <div class="edit-actions">
+          <button type="button" class="text-button" data-action="cancel-panel">Cancel</button>
+          <button class="primary-button" type="submit">Save changes</button>
+        </div>
       </form>
       ${FEATURES.aiEnrichment && hasSavedExplanation(card.ai) && card.ai.status !== "pending"
         ? `<button class="text-button" data-action="clear-explanation" data-id="${cardId}" type="button">Remove AI explanation</button>` : ""}
@@ -1011,18 +1108,12 @@ function renderCardEditor(card, cardId, panelId) {
   `;
 }
 
+function renderReadingTab(panel, label, panelId) {
+  return `<button role="tab" id="${panelId}-tab" aria-controls="${panelId}" data-panel="${panel}" data-action="toggle-panel" type="button">${label}</button>`;
+}
+
 function renderDisclosureControl(panel, label, panelId) {
-  const help = {
-    edit: "Edit snippet, note, source title, and context",
-    understand: "Show meaning in context and explanation controls",
-    related: "Show cards with shared tags",
-    context: "Show the surrounding text saved from the source"
-  };
-  return `
-    <button data-action="toggle-panel" data-panel="${panel}" type="button" aria-expanded="false" aria-controls="${panelId}" ${help[panel] ? `data-tooltip="${help[panel]}"` : ""}>
-      <span class="disclosure-symbol" aria-hidden="true">+</span>${label}
-    </button>
-  `;
+  return `<button data-action="toggle-panel" data-panel="${panel}" type="button" aria-expanded="false" aria-controls="${panelId}">${label}</button>`;
 }
 
 function disclosureId(cardId, panel) {
@@ -1030,22 +1121,26 @@ function disclosureId(cardId, panel) {
   return `card-${token}-${panel}`;
 }
 
-function toggleCardPanel(button) {
-  const cardEl = button.closest("[data-card-id]");
-  const panelEl = [...cardEl.querySelectorAll("[data-panel-id]")]
-    .find((candidate) => candidate.dataset.panelId === button.dataset.panel);
+function returnToReading(card) {
+  showPanel(card, card.dataset.reading);
+  card.querySelector('[role="tab"][aria-selected="true"]').focus();
+}
 
-  if (!panelEl) {
-    return;
-  }
-
-  const isOpen = panelEl.hidden;
-  panelEl.hidden = !isOpen;
-  button.setAttribute("aria-expanded", String(isOpen));
-  if (button.dataset.tooltip) {
-    button.dataset.tooltip = button.dataset.tooltip.replace(/^(Show|Hide) /, isOpen ? "Hide " : "Show ");
-  }
-  button.querySelector(".disclosure-symbol").textContent = isOpen ? "−" : "+";
+function showPanel(card, name) {
+  const panels = [...card.querySelectorAll("[data-panel-id]")];
+  const selected = panels.find(panel => panel.dataset.panelId === name) || panels[0];
+  const reading = selected.matches('[role="tabpanel"]');
+  if (reading) card.dataset.reading = selected.dataset.panelId;
+  for (const panel of panels) panel.hidden = panel !== selected;
+  card.querySelectorAll("[data-panel]").forEach(button => {
+    const active = button.dataset.panel === selected.dataset.panelId;
+    if (button.matches('[role="tab"]')) {
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active || (!reading && button.dataset.panel === "context") ? 0 : -1;
+    } else {
+      button.setAttribute("aria-expanded", String(active));
+    }
+  });
 }
 
 function emptyState(query, selectedTag, selectedStatus) {
@@ -1071,7 +1166,7 @@ function renderTagFilter() {
     : pendingTagSelection;
   const previousValue = normalizeTagKey(requestedValue);
   pendingTagSelection = null;
-  const tags = normalizeTags(cards.flatMap((card) => card.tags || []))
+  const tags = normalizeTags(cards.flatMap((card) => card.tags || []), Infinity)
     .sort((left, right) => left.localeCompare(right));
 
   tagFilterEl.innerHTML = [
@@ -1084,7 +1179,7 @@ function renderTagFilter() {
 
   const selectedTag = tags.find((tag) => normalizeTagKey(tag) === previousValue);
   tagFilterEl.value = selectedTag || "";
-  tagFilterLabelEl.textContent = selectedTag || "All tags";
+  tagFilterLabelEl.textContent = selectedTag || "";
   tagFilterEl.disabled = tags.length === 0;
   manageTagEl.disabled = !selectedTag;
   manageTagEl.hidden = !selectedTag;
@@ -1224,36 +1319,38 @@ function updateSelectedCard(cardId, operation, tag) {
   return mutateLibrary({ type: "PHRASELET_BULK_UPDATE_CARDS", cardIds: [cardId], operation, tag });
 }
 
-async function deleteCard(id) {
-  await updateSelectedCard(id, "delete");
-}
-
-function toggleExportMenu() {
+function toggleMenu(button) {
+  const opening = menuButton !== button;
+  closeMenu();
+  if (!opening) return;
   closeBulkPanels();
-  const shouldOpen = exportMenuEl.hidden;
-  exportMenuEl.hidden = !shouldOpen;
-  exportCardsEl.setAttribute("aria-expanded", String(shouldOpen));
-  if (shouldOpen) {
-    setTimeout(() => exportMenuEl.querySelector("button")?.focus(), 0);
-  }
+  menuButton = button;
+  button.setAttribute("aria-expanded", "true");
+  const menu = button.nextElementSibling;
+  menu.hidden = false;
+  const bounds = menu.getBoundingClientRect();
+  menu.classList.toggle("above", bounds.bottom > window.innerHeight && bounds.top > bounds.height + 110);
+  menu.querySelector("button:enabled")?.focus({ preventScroll: true });
 }
 
-function closeExportMenu() {
+function showExportChoices(show) {
+  libraryMenuEl.hidden = show;
+  exportMenuEl.hidden = !show;
+  exportCardsEl.setAttribute("aria-expanded", String(show));
+  (show ? exportMenuEl.querySelector("button") : exportCardsEl).focus();
+}
+
+function closeMenu(restoreFocus = false) {
+  if (!menuButton) return;
+  const button = menuButton;
+  menuButton = null;
+  button.setAttribute("aria-expanded", "false");
+  const menu = button.nextElementSibling;
+  menu.hidden = true;
+  menu.classList.remove("above");
   exportMenuEl.hidden = true;
   exportCardsEl.setAttribute("aria-expanded", "false");
-}
-
-function closeExportMenuFromOutside(event) {
-  if (!exportMenuShellEl.contains(event.target)) {
-    closeExportMenu();
-  }
-}
-
-function closeExportMenuWithKeyboard(event) {
-  if (event.key === "Escape" && !exportMenuEl.hidden) {
-    closeExportMenu();
-    exportCardsEl.focus();
-  }
+  if (restoreFocus) button.focus();
 }
 
 async function exportFromMenu(event) {
@@ -1262,7 +1359,7 @@ async function exportFromMenu(event) {
     return;
   }
 
-  closeExportMenu();
+  closeMenu();
   await downloadCards(cards, button.dataset.exportFormat, {
     completeBackup: button.dataset.exportFormat === "json"
   });
@@ -1394,10 +1491,13 @@ function formatImportStatus({ added, updated }) {
   return `Import complete: ${parts.join(", ")}.`;
 }
 
-function showLibraryStatus(message, isError = false) {
+function showLibraryStatus(message, isError = false, canUndo = false) {
+  undoMoveEl.hidden = !canUndo;
+  if (!canUndo) lastMove = null;
   const displayMessage = formatMicrocopy(message);
   libraryStatusEl.textContent = displayMessage;
   libraryStatusEl.classList.toggle("is-error", isError);
+  if (canUndo) return;
   setTimeout(() => {
     if (libraryStatusEl.textContent === displayMessage) {
       libraryStatusEl.textContent = "";
@@ -1490,7 +1590,7 @@ function normalizeTagKey(value) {
   return normalizeTag(value).toLowerCase();
 }
 
-function normalizeTags(tags) {
+function normalizeTags(tags, limit = 12) {
   if (!Array.isArray(tags)) {
     return [];
   }
@@ -1504,7 +1604,7 @@ function normalizeTags(tags) {
 
     seen.add(key);
     return true;
-  }).slice(0, 12);
+  }).slice(0, limit);
 }
 
 function cardIdentity(card) {

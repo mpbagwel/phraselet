@@ -9,40 +9,39 @@ const assert = require("node:assert/strict");
 
 const root = path.resolve(__dirname, "..");
 const assets = path.join(root, "store-assets");
+const { execFileSync } = require("node:child_process");
 const scenes = [
-  ["capture", "01-capture", "capture"],
+  ["explanation", "01-explanation", "explanation"],
   ["library", "02-library", "library"],
-  ["bulk", "03-bulk-actions", "bulk-actions"],
-  ["portability", "04-portability", "portability"],
-  ["collapsed", "05-collapsed", "collapsed"]
+  ["capture", "03-capture", "capture"],
+  ["bulk", "04-bulk-actions", "bulk-actions"],
+  ["portability", "05-portability", "portability"]
 ];
 const sceneCopy = {
-  library: ["Keep the words.<br>Keep the context.", "Search your saved snippets, notes, and sources. Return to the ideas worth keeping."],
-  bulk: ["A little order.<br>A clearer library.", "Tag, archive, copy, or export a selection of cards with a compact set of controls."],
-  portability: ["Your words,<br>where you need them.", "Keep a restorable JSON backup, take Markdown to your notes, or open CSV in a spreadsheet."],
-  collapsed: ["See more of<br>what you’ve saved.", "Collapse every card for a quieter overview. Expand them again when you want the details."]
+  explanation: ["What does it<br>mean <em>here?</em>", "Ask AI to explain an English phrase using the passage you saved. On supported devices, Chrome runs the model locally."],
+  library: ["Back to the<br><em>original passage.</em>", "Find a phrase by a word, a note or a tag. Read the lines around it and follow the link back to the source."],
+  bulk: ["A reading list<br><em>of your own.</em>", "Group phrases by topic, copy a few lines for a draft or archive a whole project at once."],
+  portability: ["Take your<br><em>words with you.</em>", "Bring your collection into a notes app with Markdown, open it in a spreadsheet with CSV or keep a restorable JSON backup."]
 };
 
 function fixtureCards(scene) {
   const entries = [
-    ["Attention is the beginning of devotion.", "A reminder to notice before trying to interpret.", ["reading", "attention"], "Upstream — Mary Oliver"],
-    ["What we pay attention to grows.", "", ["attention"], "Notes on attention"],
-    ["serendipity", "Finding something valuable when you were looking for something else.", ["vocabulary"], "Words to remember"],
-    ["Make room for the unexpected.", "", ["ideas"], "Collected notes"],
-    ["in good time", "", ["expressions"], "Everyday language"],
-    ["A useful question can change the conversation.", "", ["ideas"], "Collected notes"],
-    ["Return to what matters.", "", ["reflection"], "Collected notes"]
+    ["in the offing", "", ["idioms", "sailing"], "A change in the weather"],
+    ["The street went quiet one window at a time.", "A way to describe a city falling asleep.", ["writing"], "The night shift"],
+    ["serendipity", "", ["vocabulary"], "The art of getting lost"],
+    ["a fair wind", "", ["sailing"], "Notes from the coast"]
   ];
-  if (scene === "portability") {
-    entries.unshift(["The limits of my language mean the limits of my world.", "Portable notes should remain useful outside the tool that captured them.", ["language", "philosophy"], "Notes on language"]);
-    for (let i = entries.length; i < 12; i++) entries.push([`Collected thought ${i + 1}`, "", ["reflection"], "Collected notes"]);
-  }
-  return entries.map(([selectedText, note, tags, sourceTitle], index) => ({
+  const count = { explanation: 2, library: 3, bulk: 3, portability: 4 }[scene];
+  return entries.slice(0, count).map(([selectedText, note, tags, sourceTitle], index) => ({
     id: `store-card-${index + 1}`,
-    selectedText, note: scene === "bulk" ? "" : note, tags, sourceTitle,
+    selectedText, note, tags, sourceTitle,
     sourceUrl: `https://example.org/notes/${index + 1}`,
-    contextText: `From my reading notes: ${selectedText} A useful idea to return to later.`,
-    status: scene === "library" && index === 1 ? "archived" : "current",
+    contextText: index ? "" : "A cold wind picked up. With a storm in the offing, we cut the trip short and headed back to shore.",
+    ai: index ? undefined : {
+      status: "enriched",
+      contextMeaning: "Here, “in the offing” means likely to happen soon. The crew turns back because they expect a storm, even though it hasn’t arrived."
+    },
+    status: "current",
     createdAt: new Date(Date.UTC(2026, 7, 12 - index)).toISOString()
   }));
 }
@@ -51,10 +50,11 @@ async function snapshotPopup(browser, scene) {
   const context = await browser.newContext({ viewport: { width: 430, height: 700 }, colorScheme: "light" });
   const errors = [];
   try {
-    await context.addInitScript(({ cards, scene }) => {
+    await context.addInitScript(({ cards }) => {
       const data = {
         "phraselet.cards": cards,
-        "phraselet.backupReminder": scene === "portability" ? {} : { lastBackupAt: new Date().toISOString() }
+        "phraselet.settings": { localExplanations: true },
+        "phraselet.backupReminder": {}
       };
       window.chrome = {
         storage: {
@@ -66,29 +66,26 @@ async function snapshotPopup(browser, scene) {
         },
         runtime: { openOptionsPage() {}, sendMessage: async () => ({ ok: true }) }
       };
-    }, { cards: fixtureCards(scene), scene });
+    }, { cards: fixtureCards(scene) });
     const page = await context.newPage();
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(pathToFileURL(path.join(root, "popup.html")).href);
+    await page.goto(pathToFileURL(path.join(root, "dist", "phraselet-nano", "popup.html")).href);
     await page.locator(".phrase-card").first().waitFor();
-    if (scene === "library") {
-      await page.locator("#view-filter").selectOption("");
-      await page.locator("#search").fill("attention");
-      assert.equal(await page.locator("#card-count").textContent(), "2 of 7 cards");
+    if (scene === "library" || scene === "explanation") {
+      await page.locator(".card-title").first().click();
+      assert.equal(await page.locator(".source-context:visible mark").textContent(), "in the offing");
+      if (scene === "explanation") {
+        await page.getByRole("tab", { name: "AI explanation" }).click();
+        assert.equal(await page.locator(".understanding-panel:visible h3").textContent(), "Possible meaning in context");
+      }
     } else if (scene === "bulk") {
       await page.locator("#toggle-selection").click();
       for (const id of ["store-card-1", "store-card-2"]) {
         await page.locator(`input[data-action="select-card"][data-id="${id}"]`).check();
       }
       assert.equal(await page.locator("#bulk-selection-count").textContent(), "2 selected");
-      await page.locator("#bulk-more").click();
-      assert.equal(await page.locator("#bulk-more-panel").isVisible(), true);
-    } else if (scene === "collapsed") {
-      await page.locator("#toggle-cards").click();
-      assert.equal(await page.locator("#toggle-cards").textContent(), "Expand all");
-      assert.equal(await page.locator(".card-footer").first().isVisible(), false);
     } else {
-      assert.equal(await page.locator("#backup-reminder").isVisible(), true);
+      await page.locator("#library-actions").click();
       await page.locator("#export-cards").click();
       assert.equal(await page.locator(".export-scope").textContent(), "All cards, including archived");
     }
@@ -96,7 +93,7 @@ async function snapshotPopup(browser, scene) {
     await page.mouse.move(0, 0);
     assert.deepEqual(errors, []);
     // Preserve live control state in a standalone, script-free HTML preview.
-    const markup = await page.evaluate(scene => {
+    const markup = await page.evaluate(() => {
       for (const input of document.querySelectorAll("input")) {
         input.setAttribute("value", input.value);
         input.toggleAttribute("checked", input.checked);
@@ -107,18 +104,20 @@ async function snapshotPopup(browser, scene) {
       shell.innerHTML = document.body.innerHTML;
       for (const script of shell.querySelectorAll("script")) script.remove();
       for (const hidden of shell.querySelectorAll("[hidden], datalist")) hidden.remove();
-      // Keep enough cards to fill the framing in each display mode.
-      for (const card of [...shell.querySelectorAll(".phrase-card")].slice(scene === "collapsed" ? 5 : 2)) card.remove();
       return shell.outerHTML;
-    }, scene);
+    });
     const source = `<!doctype html>
 <!-- Generated from popup.html and src/popup.js by scripts/render-store-screenshots.cjs. -->
 <html lang="en">
   <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Phraselet ${scene} screenshot</title><link rel="stylesheet" href="../../src/shared.css"><link rel="stylesheet" href="store.css"></head>
   <body class="${scene}-demo">
     <main class="stage">
-      <div class="browser-bar" aria-hidden="true"><span class="browser-dots"><i></i><i></i><i></i></span><div class="address"></div></div>
-      <article class="page-copy"><span class="kicker">Phraselet</span><h1>${sceneCopy[scene][0]}</h1><p>${sceneCopy[scene][1]}</p></article>
+      <article class="page-copy">
+        <span class="kicker">Phraselet</span>
+        <h1>${sceneCopy[scene][0]}</h1>
+        <p>${sceneCopy[scene][1]}</p>
+        ${scene === "explanation" ? "<small>Illustrative AI response · English only</small>" : ""}
+      </article>
       <div class="popup-wrap">${markup}</div>
     </main>
   </body>
@@ -130,11 +129,29 @@ async function snapshotPopup(browser, scene) {
   }
 }
 
+async function renderIcons() {
+  const vector = size => sharp(path.join(root, "assets", size === 16 ? "icon-16.svg" : "icon.svg")).resize(size);
+  for (const size of [16, 32, 48, 128]) {
+    await vector(size).png().toFile(path.join(root, "assets", `icon-${size}.png`));
+  }
+  await vector(96).extend({ top: 16, bottom: 16, left: 16, right: 16, background: "#00000000" })
+    .png().toFile(path.join(assets, "upload", "store-icon-128x128.png"));
+}
+
 async function main() {
+  await renderIcons();
+  execFileSync("sh", ["scripts/package-extension.sh", "nano"], { cwd: root });
   const browser = await chromium.launch({ headless: true, args: ["--allow-file-access-from-files"] });
   try {
-    for (const scene of ["library", "bulk", "portability", "collapsed"]) await snapshotPopup(browser, scene);
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, colorScheme: "light" });
+    for (const [scene] of scenes) {
+      if (scene !== "capture") await snapshotPopup(browser, scene);
+    }
+    const page = await browser.newPage({ viewport: { width: 440, height: 280 }, colorScheme: "light" });
+    await page.goto(pathToFileURL(path.join(assets, "source", "promo.html")).href);
+    await page.evaluate(() => document.fonts.ready);
+    const promo = await page.screenshot({ path: path.join(assets, "promo-440x280.png") });
+    await sharp(promo).jpeg({ quality: 95, chromaSubsampling: "4:4:4" }).toFile(path.join(assets, "upload", "small-promo-440x280.jpg"));
+    await page.setViewportSize({ width: 1280, height: 800 });
     for (const [scene, master, upload] of scenes) {
       await page.goto(pathToFileURL(path.join(assets, "source", `${scene}.html`)).href);
       if (scene === "capture") {
@@ -155,6 +172,12 @@ async function main() {
         await page.goto(pathToFileURL(sourcePath).href);
       }
       await page.evaluate(() => document.fonts.ready);
+      if (scene !== "capture") {
+        const fits = await page.locator(".popup-mock").evaluate(popup =>
+          popup.scrollWidth <= popup.clientWidth && popup.querySelector(".phrase-card:last-child .card-meta").getBoundingClientRect().bottom
+            <= popup.parentElement.getBoundingClientRect().bottom);
+        assert(fits, `${scene} clips the popup content`);
+      }
       const png = await page.screenshot({ animations: "disabled", type: "png" });
       await fs.writeFile(path.join(assets, "screenshots", `${master}.png`), png);
       const jpg = await sharp(png).flatten({ background: "#ffffff" }).jpeg({ quality: 95, chromaSubsampling: "4:4:4" }).toBuffer();

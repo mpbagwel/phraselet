@@ -10,65 +10,56 @@
   <body class="popup-shell">
     <header class="topbar popup-topbar">
       <div class="brand-lockup">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
-        <div>
-          <h1>Phraselet</h1>
-          <p id="card-count">No saved cards yet</p>
-        </div>
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>Phraselet</h1>
       </div>
       <div class="popup-header-actions">
         <button id="save-selection" class="primary-button quick-capture-button" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span>Save selection</span>
         </button>
-        <div id="export-menu-shell" class="export-menu-shell">
-          <button id="export-cards" class="icon-button" type="button" data-tooltip="Export all cards, including archived cards" aria-label="Export library" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 15v5h14v-5"/></svg>
-          </button>
-          <div id="export-menu" class="export-menu" role="menu" hidden>
+        <div class="menu-shell">
+          <button id="library-actions" class="more-button" type="button" aria-label="Library actions" aria-expanded="false" aria-controls="library-menu">•••</button>
+          <div id="library-menu" class="action-menu" hidden>
+            <button id="toggle-cards" type="button" aria-expanded="false" aria-controls="cards">Expand all</button>
+            <button id="import-cards" type="button">Import…</button>
+            <button id="export-cards" type="button" aria-expanded="false" aria-controls="export-menu">Export…</button>
+            <hr>
+            <button id="open-options" type="button">Settings</button>
+          </div>
+          <div id="export-menu" class="action-menu" hidden>
+            <button id="export-back" type="button">‹ Library actions</button>
             <p class="export-scope">All cards, including archived</p>
-            <button type="button" role="menuitem" data-export-format="json"><strong>JSON backup</strong><span>Restore in Phraselet</span></button>
-            <button type="button" role="menuitem" data-export-format="markdown"><strong>Markdown</strong><span>Use in a text editor or notes app</span></button>
-            <button type="button" role="menuitem" data-export-format="csv"><strong>CSV</strong><span>Open in a spreadsheet</span></button>
+            <button type="button" data-export-format="json"><strong>JSON backup</strong><span>Restore in Phraselet</span></button>
+            <button type="button" data-export-format="markdown"><strong>Markdown</strong><span>Use in a text editor or notes app</span></button>
+            <button type="button" data-export-format="csv"><strong>CSV</strong><span>Open in a spreadsheet</span></button>
           </div>
         </div>
-        <button id="import-cards" class="icon-button" type="button" data-tooltip="Import cards from a JSON file" aria-label="Import cards">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M5 15v5h14v-5"/></svg>
-        </button>
         <input id="import-file" type="file" accept="application/json,.json" hidden>
-        <button id="open-options" class="icon-button" type="button" data-tooltip="Open settings" aria-label="Open settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3h5l.5 3 1.5 1 3-.9 2.5 4.3-2.5 2v1.2l2.5 2-2.5 4.3-3-.9-1.5 1-.5 3h-5l-.5-3-1.5-1-3 .9L2 15.7l2.5-2v-1.2l-2.5-2 2.5-4.3 3 .9 1.5-1Z" transform="translate(0 -1)"/><circle cx="12" cy="12" r="3"/></svg>
-        </button>
       </div>
     </header>
 
-    <section class="command-panel" aria-label="Search cards">
-      <div class="search-field">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-        <label class="sr-only" for="search">Search saved text, notes, tags, context, and sources</label>
-        <input id="search" type="search" placeholder="Search your library…" autocomplete="off">
+    <section class="search-field" aria-label="Search cards">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+      <label class="sr-only" for="search">Search saved text, notes, tags, context, and sources</label>
+      <input id="search" type="search" placeholder="Search your library…" autocomplete="off">
+      <div class="tag-filter-control" data-tooltip="Filter by tag">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+        <span id="tag-filter-label" aria-hidden="true"></span>
+        <select id="tag-filter" aria-label="Filter by tag">
+          <option value="">All tags</option>
+        </select>
       </div>
+      <button id="manage-tag" class="text-button" type="button" hidden disabled aria-label="Edit tag" data-tooltip="Edit tag" aria-expanded="false" aria-controls="tag-manager"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20h5L21 8l-5-5L4 15Z"/></svg></button>
     </section>
 
     <div class="library-toolbar">
-      <div class="tag-filter-group">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-        <label class="sr-only" for="tag-filter">Filter by tag</label>
-        <div class="tag-filter-control">
-          <span id="tag-filter-label" aria-hidden="true">All tags</span>
-          <select id="tag-filter" aria-label="Filter by tag">
-            <option value="">All tags</option>
-          </select>
-        </div>
-        <button id="manage-tag" class="text-button" type="button" hidden disabled aria-label="Edit tag" data-tooltip="Edit tag" aria-expanded="false" aria-controls="tag-manager"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20h5L21 8l-5-5L4 15Z"/></svg></button>
-      </div>
-      <label class="sr-only" for="view-filter">Choose card view</label>
       <select id="view-filter" aria-label="Choose card view">
         <option value="current">Current</option>
         <option value="archived">Archived</option>
         <option value="">All cards</option>
       </select>
-      <button id="toggle-cards" class="text-button card-view-toggle" type="button" aria-expanded="true" aria-controls="cards" aria-label="Collapse all cards">Collapse all</button>
+      <span id="card-count" aria-live="polite"></span>
       <button id="toggle-selection" class="text-button selection-toggle" type="button" aria-pressed="false">Select</button>
     </div>
 
@@ -141,7 +132,10 @@
 
     <datalist id="tag-suggestions"></datalist>
 
-    <p id="library-status" class="status-line library-status" role="status" aria-live="polite"></p>
+    <div class="library-status">
+      <p id="library-status" class="status-line" role="status" aria-live="polite"></p>
+      <button id="undo-move" type="button" class="text-button" hidden>Undo</button>
+    </div>
 
     <main id="cards" class="cards" aria-live="polite"></main>
   </body>

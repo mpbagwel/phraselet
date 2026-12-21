@@ -124,3 +124,40 @@ test("on-device controls default off, keep saved explanations readable and requi
   assert.match(missing, /Add surrounding text in Edit/);
   assert.doesNotMatch(missing, /data-action="enrich"/);
 });
+
+test("reading puts context first and keeps destructive actions out of the summary", () => {
+  const { context } = loadPopup(undefined, { aiEnrichment: true });
+  const html = context.renderCard({
+    id: "one", selectedText: "a < b", sourceUrl: "https://example.org",
+    sourceTitle: "Reading & notes", contextText: "Here A < B & C > D.",
+    tags: ["reading", "math", "examples"]
+  });
+  const [summary, details] = html.split('<div class="card-details"');
+  assert.match(summary, /aria-expanded="false" aria-controls="card-one-details"/);
+  assert.match(summary, /Reading &amp; notes/);
+  assert.match(summary, /Show 1 more tags/);
+  assert.doesNotMatch(summary, /remove-tag|data-action="delete"|data-panel="edit"/);
+  assert.match(details, /role="tab"[^>]+>Context<[\s\S]+role="tab"[^>]+>AI explanation</);
+  assert.match(details, /Here <mark>A &lt; B<\/mark> &amp; C &gt; D\./);
+  assert.match(details, /class="action-menu" hidden>[\s\S]+>Edit<[\s\S]+>Add tag<[\s\S]+>Archive<[\s\S]+>Delete</);
+  assert.match(details, /data-panel-id="add-tag" hidden>[\s\S]+data-action="remove-tag"/);
+});
+
+test("source context handles missing text and never turns saved markup into HTML", () => {
+  const { context } = loadPopup();
+  assert.equal(context.renderContext({ selectedText: "same", contextText: "same" }), "No surrounding text was saved.");
+  assert.equal(context.renderContext({ selectedText: "other", contextText: "<script>" }), "&lt;script&gt;");
+  const html = context.renderCard({ id: "unsafe", selectedText: "x", sourceUrl: "javascript:alert(1)", sourceTitle: "<img>" });
+  assert.doesNotMatch(html, /href=|<img>/);
+  assert.match(html, /&lt;img&gt;/);
+});
+
+test("the library filter includes tags beyond the per-card limit", () => {
+  const { context, elements } = loadPopup();
+  const tags = Array.from({ length: 14 }, (_, i) => "topic-" + i);
+  vm.runInContext(`cards = ${JSON.stringify(tags.map(tag => ({ tags: [tag] })))}`, context);
+  elements.get("#tag-manager").hidden = true;
+  context.renderTagFilter();
+  assert.match(elements.get("#tag-filter").innerHTML, /topic-13/);
+  assert.equal(context.normalizeTags(tags).length, 12);
+});

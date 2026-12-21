@@ -395,7 +395,7 @@ function displayCaptureToast(message, tone) {
           transform: translateY(8px);
           transition: opacity 150ms ease, transform 150ms ease;
         }
-        [data-toast][data-tone="success"] { background: #255f85; }
+        [data-toast][data-tone="success"] { background: #305a73; }
         [data-toast][data-tone="error"] { background: #a43d3d; }
         [data-toast][data-visible="true"] { opacity: 1; transform: translateY(0); }
       </style>
@@ -717,7 +717,7 @@ async function getSettings() {
 }
 
 async function setBadge(text) {
-  await chrome.action.setBadgeBackgroundColor({ color: "#255f85" });
+  await chrome.action.setBadgeBackgroundColor({ color: "#305a73" });
   await chrome.action.setBadgeText({ text });
   setTimeout(() => chrome.action.setBadgeText({ text: "" }), 1800);
 }
