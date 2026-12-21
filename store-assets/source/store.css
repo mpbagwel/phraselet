@@ -1,5 +1,6 @@
 body { overflow: hidden; background: #f2f5f7; }
 .stage {
+  background: #fafafb;
   position: relative;
   display: flex;
   align-items: center;
@@ -41,7 +42,7 @@ em { font-style: normal; color: var(--accent); }
   overflow: hidden;
   border-radius: 16px;
   background: white;
-  box-shadow: 0 0 0 1px #171b2112, 0 18px 56px #1a374d1c, 0 3px 8px #1a374d08;
+  box-shadow: 0 0 0 1px #e3e5e8, 0 6px 20px #171b210a, 0 2px 4px #171b2105;
 }
 .popup-mock { transform: scale(1.2); transform-origin: top left; }
 .popup-mock :is(button, input, select, a) { pointer-events: none; }
