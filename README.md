@@ -52,8 +52,8 @@ JSON imports accept files up to 32 MiB to accommodate formatted backups. The mer
 
 Run `npm run package:nano` to create `dist/phraselet-nano-0.3.1.zip`. This build uses Chrome’s built-in Gemini Nano on supported devices. It adds no host permissions or API credentials. See [release checks](RELEASE.md) before submission.
 
-1. In Settings, look for **On-device explanations**. If Chrome offers a model download, start it and leave settings open until it finishes.
-2. Choose **On, when I ask** and save preferences. This feature defaults to off. Saving and editing never run the model.
+1. In Settings, look for **AI explanations**. If Chrome offers a model download, start it and leave settings open until it finishes.
+2. Choose **On** and save preferences. This feature defaults to off. Saving and editing never run the model.
 3. Expand a saved English phrase and choose **AI explanation > Explain in context**. If the card has no surrounding text, add it under **⋯ > Edit** first.
 4. Check the suggested reading against the source. Cancel while working or use **⋯ > Edit > Remove AI explanation** to discard the result. Changing the phrase or context clears its previous explanation. Turning the feature off keeps saved results readable.
 

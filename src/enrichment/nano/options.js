@@ -6,15 +6,15 @@ export function mountEnrichmentOptions({ settings }) {
     <div class="settings-section">
       <div class="section-heading">
         <div>
-          <h2>On-device explanations</h2>
-          <p>Use Chrome’s Gemini Nano to explain an English phrase in its saved context. Text stays on this device. AI can make mistakes.</p>
+          <h2>AI explanations</h2>
+          <p>Use Chrome’s Gemini Nano to explain a phrase in its saved context. Anything you save stays on this device. AI can make mistakes. Check the original passage to see if the suggested meaning fits.</p>
         </div>
       </div>
       <div class="field-group">
-        <label for="local-explanations">AI explanation on saved cards</label>
+        <label for="local-explanations">Explanations for saved English phrases</label>
         <select id="local-explanations" aria-describedby="model-state">
           <option value="off">Off</option>
-          <option value="on" disabled>On, when I ask</option>
+          <option value="on" disabled>On</option>
         </select>
         <p class="field-help" id="model-state" role="status">Checking availability…</p>
         <button type="button" class="secondary-button" id="prepare-model" hidden>Download Gemini Nano</button>
@@ -37,7 +37,7 @@ export function mountEnrichmentOptions({ settings }) {
       ? "Gemini Nano is ready. Turning this off keeps saved explanations."
       : canDownload
         ? "Chrome needs a model download of several gigabytes. Keep this page open during setup."
-        : "This browser or device doesn’t support on-device explanations. You can still use your library.";
+        : "This browser or device doesn’t support AI explanations. You can still use your library.";
   }
 
   prepare.addEventListener("click", async () => {

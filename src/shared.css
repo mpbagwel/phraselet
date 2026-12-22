@@ -783,8 +783,7 @@ details[open] > summary { color: var(--ink-soft); }
 .options-topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 14px;
   max-width: 1060px;
   margin: 0 auto;
   padding: 25px 32px;
@@ -798,16 +797,11 @@ details[open] > summary { color: var(--ink-soft); }
 }
 
 .page-label {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  border: 1px solid #c4d4dc;
-  border-radius: 999px;
-  padding: 5px 12px;
-  background: var(--accent-soft);
-  color: var(--accent-dark);
-  font-size: 12px;
-  font-weight: 700;
+  border-left: 1px solid #b3c2cb;
+  padding-left: 14px;
+  color: #515b66;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 18px;
 }
 

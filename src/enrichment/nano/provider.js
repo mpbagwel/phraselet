@@ -25,7 +25,7 @@ function clean(value) {
 
 export function setupIssue(settings, card) {
   if (settings.localExplanations !== true) {
-    return { status: "error", error: "Turn on on-device explanations in Settings first." };
+    return { status: "error", error: "Enable AI explanations in Settings first." };
   }
   const passage = clean(card.contextText);
   if (!passage || passage === clean(card.selectedText)) {
@@ -41,7 +41,7 @@ export async function requestExplanation(card, settings, { signal } = {}) {
   if (state !== "available") {
     throw new Error(state === "downloadable" || state === "downloading"
       ? "Finish setting up the on-device model in Settings, then try again."
-      : "On-device explanations are unavailable in this browser or on this device.");
+      : "AI explanations are unavailable in this browser or on this device.");
   }
 
   // An extension worker has no window or persistent conversation. Each card gets a fresh session.
