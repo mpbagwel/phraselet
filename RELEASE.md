@@ -1,5 +1,15 @@
 # Phraselet Release Checklist
 
+## 0.3.1 — December 22, 2026
+
+- Highlight text on a webpage, open Phraselet and click **Capture selection**. The popup stays open and briefly highlights the new card when it matches the current view. Search and filters stay in place.
+- Choose **All tags** beside **Current** to filter by tag independently of search. Tag backgrounds, labels, source titles and secondary text have stronger contrast.
+- Clarified how to capture and find phrases, how AI explanations work and when to back up a collection. Updated the welcome guide, settings, empty library, [listing](STORE_LISTING.md) and [popup screenshots](store-assets/upload/README.md).
+
+**Store build** — `phraselet-nano-0.3.1.zip` from `npm run package:nano`. SHA-256 `b8b04fb70ea9cf6ddd17fbec2adc9190c2bee30f28853f4048d72b2bc25f73a8`. Permissions and storage format are unchanged.
+
+**Validation** — All 77 tests passed. Chrome for Testing verified toolbar capture on a sample page, the temporary highlight, duplicate and empty selections, filtered capture, tag editing and the 430 px layout. All five store screenshots were regenerated from the Nano build. The Welcome and Settings labels sit beside the Phraselet logo and fit at six widths from 320 to 1280 px. **Open settings** opened the preferences page. Both after-save choices persisted across reloads. An unpacked upgrade from the submitted 0.3.0 ZIP preserved current and archived cards, notes, tags, onboarding state and preferences. AI generation used a simulated model. Store-managed updates remain unverified.
+
 ## 0.3.0 — Excerpt · December 21, 2026
 
 - Browse a compact library with a new bookmark icon, quieter tags and underlined sources. Expand a phrase to see it highlighted in its original passage.

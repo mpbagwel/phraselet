@@ -1,4 +1,4 @@
-# Phraselet Chrome Web Store listing — 0.3.0
+# Phraselet Chrome Web Store listing — 0.3.1
 
 ## Product details
 
@@ -22,15 +22,13 @@ Save phrases as you read. Get optional on-device AI explanations grounded in the
 
 ## Product description
 
-What does “in the offing” mean in a story about sailors heading back to shore? Phraselet’s on-device AI can explain the expression in context. The crew expects a storm soon, even though it hasn’t arrived. Keep the explanation with the passage so you can revisit both later.
+Save words, idioms and striking sentences as you encounter them online. Highlight the text, then use a keyboard shortcut or right-click to save it with the surrounding passage and a link back to the source.
 
-Highlight a word, an idiom or a striking sentence as you read. A shortcut or right-click saves it with nearby text, the page title and a link back to the source. Selections longer than 500 characters are shortened at a word boundary.
+Can’t recall the exact phrase? Search your library for a few words you remember from the passage. Group related phrases with tags, export them as Markdown or CSV, or back up your entire library as JSON.
 
-On supported devices, Chrome’s Gemini Nano can explain English phrases using up to 1,200 characters of saved context. This feature is off by default and runs only when you ask. Chrome may need to download the model first. AI can misread a passage, so check the explanation against the original. You can remove it without losing your own notes.
+On supported devices, Chrome’s Gemini Nano can explain what a word or phrase means in the original passage. It uses up to 1,200 characters of saved context. AI explanations are off by default and run on your device only when you ask. AI can misread a passage, so check the explanation against the original.
 
-Find a phrase again by searching for any words you remember from the passage. Add notes, group phrases with tags and archive what you’re finished with. Copy a few lines into your writing, export Markdown or CSV, or keep a complete JSON backup you can restore later.
-
-Your library stays in Chrome on this device. No account is required, and no saved text goes to a remote AI service.
+Your library stays in Chrome on your device. No account is required.
 
 ## Permission explanations
 

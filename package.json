@@ -1,6 +1,6 @@
 {
   "name": "phraselet",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "scripts": {
     "eval:ai": "node eval/server.mjs",

@@ -26,7 +26,6 @@ const cardsEl = document.querySelector("#cards");
 const countEl = document.querySelector("#card-count");
 const searchEl = document.querySelector("#search");
 const tagFilterEl = document.querySelector("#tag-filter");
-const tagFilterLabelEl = document.querySelector("#tag-filter-label");
 const viewFilterEl = document.querySelector("#view-filter");
 const tagSuggestionsEl = document.querySelector("#tag-suggestions");
 const manageTagEl = document.querySelector("#manage-tag");
@@ -35,6 +34,8 @@ const tagManagerFormEl = document.querySelector("#tag-manager-form");
 const tagNameEl = document.querySelector("#tag-name");
 const deleteTagEl = document.querySelector("#delete-tag");
 const saveSelectionEl = document.querySelector("#save-selection");
+const captureLabelEl = document.querySelector("#save-selection span");
+const captureLabel = captureLabelEl.textContent;
 const optionsEl = document.querySelector("#open-options");
 const exportCardsEl = document.querySelector("#export-cards");
 const libraryActionsEl = document.querySelector("#library-actions");
@@ -78,6 +79,8 @@ let cards = [];
 let localExplanations = false;
 let backupReminder = {};
 let pendingTagSelection = null;
+let pendingCaptureId = null;
+let captureResetTimer;
 let selectionMode = false;
 let menuButton = null;
 let lastMove = null;
@@ -142,29 +145,36 @@ async function init() {
 }
 
 saveSelectionEl.addEventListener("click", async () => {
+  clearTimeout(captureResetTimer);
   saveSelectionEl.disabled = true;
-  setCaptureButtonLabel("Saving…");
+  captureLabelEl.textContent = "Saving…";
 
   try {
     const result = await chrome.runtime.sendMessage({
       type: "PHRASELET_SAVE_ACTIVE_SELECTION"
     });
 
-    setCaptureButtonLabel(result?.ok
-      ? result.truncated ? "Shortened" : result.duplicate ? "Already saved" : "Saved"
-      : "Save selection");
     if (!result?.ok) {
+      captureLabelEl.textContent = captureLabel;
       showLibraryStatus(result?.error || "Could not save the selection.", true);
-    } else if (result.truncated) {
-      showLibraryStatus(`Saved a shortened selection (${MAX_PHRASE_LENGTH}-character limit).`);
+      return;
+    }
+
+    captureLabelEl.textContent = result.duplicate ? "Already saved" : "Saved";
+    if (result.truncated) {
+      showLibraryStatus(`${captureLabelEl.textContent} a shortened selection (${MAX_PHRASE_LENGTH}-character limit).`);
+    }
+    if (!result.duplicate) {
+      pendingCaptureId = result.cardId;
+      highlightCapturedCard();
     }
   } catch {
-    setCaptureButtonLabel("Save selection");
+    captureLabelEl.textContent = captureLabel;
     showLibraryStatus("Could not reach Phraselet. Reload the extension and try again.", true);
   } finally {
     saveSelectionEl.disabled = false;
-    setTimeout(() => {
-      setCaptureButtonLabel("Save selection");
+    captureResetTimer = setTimeout(() => {
+      captureLabelEl.textContent = captureLabel;
     }, 1200);
   }
 });
@@ -721,6 +731,18 @@ function focusCard(id) {
 
   if (!expandedCardIds.has(id)) toggleCard(cardEl);
   cardEl.querySelector(".card-title").focus();
+  highlightCard(cardEl);
+}
+
+// The worker reply and the storage change can arrive in either order.
+function highlightCapturedCard() {
+  if (!pendingCaptureId || !cards.some(card => card.id === pendingCaptureId)) return;
+  const cardEl = findCardElement(pendingCaptureId);
+  pendingCaptureId = null;
+  if (cardEl) highlightCard(cardEl);
+}
+
+function highlightCard(cardEl) {
   cardEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
   cardEl.classList.add("is-focused");
   setTimeout(() => cardEl.classList.remove("is-focused"), 1600);
@@ -812,6 +834,7 @@ function render() {
     : emptyState(query, selectedTag, selectedStatus);
   restoreCardUiState();
   updateExpandAll();
+  highlightCapturedCard();
   if (focusedTagId) {
     const form = [...cardsEl.querySelectorAll('form[data-action="add-tag"]')]
       .find((candidate) => candidate.dataset.id === focusedTagId && !candidate.hidden);
@@ -1150,7 +1173,7 @@ function emptyState(query, selectedTag, selectedStatus) {
     ? "Save what made you pause"
     : filtered ? "No matches" : "No current cards";
   const copy = !hasCards
-    ? "Highlight text on a webpage, then use your Phraselet shortcut or right-click and choose “Save to Phraselet”."
+    ? "Highlight text on a webpage, open Phraselet and click <strong>Capture selection</strong>."
     : filtered ? "Try a broader search or clear a filter." : "Restore an archived card or save something new.";
   return `
     <section class="empty-state">
@@ -1179,7 +1202,7 @@ function renderTagFilter() {
 
   const selectedTag = tags.find((tag) => normalizeTagKey(tag) === previousValue);
   tagFilterEl.value = selectedTag || "";
-  tagFilterLabelEl.textContent = selectedTag || "";
+  tagFilterEl.dataset.tooltip = selectedTag || "Filter by tag";
   tagFilterEl.disabled = tags.length === 0;
   manageTagEl.disabled = !selectedTag;
   manageTagEl.hidden = !selectedTag;
@@ -1522,13 +1545,6 @@ function cardStatus(card) {
 
 function formatMicrocopy(message) {
   return String(message ?? "").trim().replace(/[.!]+$/u, "");
-}
-
-function setCaptureButtonLabel(label) {
-  const labelEl = saveSelectionEl.querySelector("span");
-  if (labelEl) {
-    labelEl.textContent = label;
-  }
 }
 
 function cardCount(count) {

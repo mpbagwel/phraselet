@@ -19,7 +19,7 @@
       <div class="popup-header-actions">
         <button id="save-selection" class="primary-button quick-capture-button" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-          <span>Save selection</span>
+          <span aria-live="polite">Capture selection</span>
         </button>
         <div class="menu-shell">
           <button id="library-actions" class="more-button" type="button" aria-label="Library actions" aria-expanded="false" aria-controls="library-menu">•••</button>
@@ -33,12 +33,6 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
       <label class="sr-only" for="search">Search saved text, notes, tags, context, and sources</label>
       <input id="search" type="search" placeholder="Search your library…" autocomplete="off" value="">
-      <div class="tag-filter-control" data-tooltip="Filter by tag">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"></path><circle cx="8.5" cy="7" r="2.5"></circle><circle cx="15.5" cy="17" r="2.5"></circle></svg>
-        <span id="tag-filter-label" aria-hidden="true"></span>
-        <select id="tag-filter" aria-label="Filter by tag"><option value="" selected="">All tags</option><option value="idioms">idioms</option><option value="sailing">sailing</option><option value="writing">writing</option></select>
-      </div>
-
     </section>
 
     <div class="library-toolbar">
@@ -47,6 +41,8 @@
         <option value="archived">Archived</option>
         <option value="">All cards</option>
       </select>
+      <select id="tag-filter" aria-label="Filter by tag" data-tooltip="Filter by tag"><option value="" selected="">All tags</option><option value="idioms">idioms</option><option value="sailing">sailing</option><option value="writing">writing</option></select>
+
       <span id="card-count" aria-live="polite">2 cards</span>
       <button id="toggle-selection" class="text-button selection-toggle" type="button" aria-pressed="false">Select</button>
     </div>
