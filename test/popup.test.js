@@ -12,13 +12,15 @@ function loadPopup(response = { ok: true, added: 1, updated: 0 }, { aiEnrichment
     addEventListener() {},
     querySelector(selector) {
       if (!elements.has(selector)) elements.set(selector, {
-        listeners: {}, addEventListener(type, handler) { this.listeners[type] = handler; }, classList: { toggle() {}, remove() {} }, textContent: ""
+        listeners: {}, addEventListener(type, handler) { this.listeners[type] = handler; },
+        classList: { toggle() {}, remove() {} }, dataset: {},
+        textContent: selector === "#save-selection span" ? "Capture selection" : ""
       });
       return elements.get(selector);
     }
   };
   const context = vm.createContext({
-    document, URL, Error, SyntaxError, setTimeout() {},
+    document, URL, Error, SyntaxError, setTimeout() {}, clearTimeout() {},
     FEATURES: { aiEnrichment }, MAX_IMPORT_FILE_BYTES: 32 * 1024 * 1024,
     chrome: {
       runtime: { async sendMessage(message) { messages.push(structuredClone(message)); return response; } },
@@ -29,6 +31,63 @@ function loadPopup(response = { ok: true, added: 1, updated: 0 }, { aiEnrichment
   vm.runInContext(source.replace(/import\s+\{[^}]*\}\s+from\s+"[^"]+";/g, ""), context);
   return { context, elements, messages, writes };
 }
+
+test("capture highlights the new card once regardless of storage notification order", async () => {
+  for (const storageFirst of [true, false]) {
+    const { context, elements, messages } = loadPopup({ ok: true, cardId: "new" });
+    const timers = new Map();
+    context.setTimeout = (fn, ms) => timers.set(ms, fn);
+    const classes = new Set();
+    let scrolls = 0;
+    const card = {
+      dataset: { cardId: "new" }, scrollIntoView() { scrolls++; },
+      classList: { add: name => classes.add(name), remove: name => classes.delete(name) }
+    };
+    const update = () => {
+      vm.runInContext('cards = [{id: "new"}]', context);
+      elements.get("#cards").querySelectorAll = () => [card];
+      context.highlightCapturedCard();
+    };
+    if (storageFirst) update();
+    await elements.get("#save-selection").listeners.click();
+    assert.deepEqual(messages, [{ type: "PHRASELET_SAVE_ACTIVE_SELECTION" }]);
+    assert.equal(elements.get("#save-selection span").textContent, "Saved");
+    if (!storageFirst) update();
+    context.highlightCapturedCard();
+    assert.equal(scrolls, 1);
+    assert.ok(classes.has("is-focused"));
+    timers.forEach(fn => fn());
+    assert.equal(classes.size, 0);
+    assert.equal(elements.get("#save-selection span").textContent, "Capture selection");
+  }
+});
+
+test("a filtered capture leaves the view intact and does not highlight on clearing filters", async () => {
+  const { context, elements } = loadPopup({ ok: true, cardId: "new" });
+  vm.runInContext('cards = [{id: "new"}]', context);
+  elements.get("#search").value = "writing";
+  elements.get("#tag-filter").value = "idioms";
+  elements.get("#view-filter").value = "archived";
+  elements.get("#cards").querySelectorAll = () => [];
+  await elements.get("#save-selection").listeners.click();
+  assert.equal(elements.get("#save-selection span").textContent, "Saved");
+  assert.equal(elements.get("#search").value, "writing");
+  assert.equal(elements.get("#tag-filter").value, "idioms");
+  assert.equal(elements.get("#view-filter").value, "archived");
+  assert.equal(vm.runInContext("pendingCaptureId", context), null);
+});
+
+test("capture keeps duplicate, shortened and failed saves distinct", async () => {
+  const { elements } = loadPopup({ ok: true, duplicate: true, truncated: true });
+  await elements.get("#save-selection").listeners.click();
+  assert.equal(elements.get("#save-selection span").textContent, "Already saved");
+  assert.match(elements.get("#library-status").textContent, /shortened selection/);
+  const failed = loadPopup({ ok: false, error: "Select some text on the page first." });
+  await failed.elements.get("#save-selection").listeners.click();
+  assert.equal(failed.elements.get("#save-selection span").textContent, "Capture selection");
+  assert.match(failed.elements.get("#library-status").textContent, /Select some text/);
+  assert.equal(failed.elements.get("#save-selection").disabled, false);
+});
 
 test("popup edits send only changed fields and never write a cached library", async () => {
   const app = loadPopup();

@@ -1,4 +1,4 @@
-# Phraselet Chrome Web Store listing — 0.3.0
+# Phraselet Chrome Web Store listing — 0.3.1
 
 ## Product details
 
@@ -24,7 +24,7 @@ Save phrases as you read. Get optional on-device AI explanations grounded in the
 
 What does “in the offing” mean in a story about sailors heading back to shore? Phraselet’s on-device AI can explain the expression in context. The crew expects a storm soon, even though it hasn’t arrived. Keep the explanation with the passage so you can revisit both later.
 
-Highlight a word, an idiom or a striking sentence as you read. A shortcut or right-click saves it with nearby text, the page title and a link back to the source. Selections longer than 500 characters are shortened at a word boundary.
+Highlight a word, an idiom or a striking sentence as you read. Open Phraselet and click Capture selection, use the keyboard shortcut or right-click and choose Save to Phraselet. Each card includes nearby text, the page title and a link back to the source. Selections longer than 500 characters are shortened at a word boundary.
 
 On supported devices, Chrome’s Gemini Nano can explain English phrases using up to 1,200 characters of saved context. This feature is off by default and runs only when you ask. Chrome may need to download the model first. AI can misread a passage, so check the explanation against the original. You can remove it without losing your own notes.
 
