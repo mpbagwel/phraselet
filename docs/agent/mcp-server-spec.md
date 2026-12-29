@@ -1,5 +1,7 @@
 # Phraselet MCP Server — Spec Draft v0.1
 
+The [read-only prototype](../../mcp/README.md) works with a JSON export. The live bridge, writes, collections and distribution plans below are proposals.
+
 *Drafted Dec 23, 2026. Goal: make Phraselet the user's own lexicon that any agent can read and write — portable across models, owned by the person, local-first by default.*
 
 ## Why

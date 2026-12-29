@@ -16,3 +16,5 @@ jobs:
         with:
           node-version: 22
       - run: npm run check
+      - run: npm ci --prefix mcp --ignore-scripts
+      - run: npm test --prefix mcp
