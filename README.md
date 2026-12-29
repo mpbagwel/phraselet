@@ -1,15 +1,12 @@
 # Phraselet for Chrome
 
-Phraselet is a local-first Chrome extension for saving words and phrases as you encounter them online. It captures the selected text, source URL, page title, and surrounding context. Windows and Linux are supported too.
+Save quotes, words and phrases as you read in Chrome. Phraselet keeps the surrounding passage and a link to the source. If you forget the exact wording, search for a few words you remember from the passage.
 
-![Phraselet capturing a phrase from a webpage](store-assets/upload/phraselet-capture.jpg)
+**[Install Phraselet from the Chrome Web Store](https://chromewebstore.google.com/detail/phraselet/hpkpdkhoflhmabngfmaboicnlonnmnkp)** · [Watch the 40-second demo on YouTube](https://www.youtube.com/watch?v=aEAzCf3sJFE)
 
-## Install the extension
+Your library stays in your Chrome profile on this device. No account required. Phraselet works on macOS, Windows and Linux.
 
-1. In Chrome, visit `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Choose **Load unpacked**.
-4. Select this repository folder for the base build. For the 0.3.1 store build, first run `npm run package:nano` and select `dist/phraselet-nano` instead. Use a separate Chrome profile for testing.
+[![Watch the Phraselet demo on YouTube](store-assets/demo/phraselet-demo-thumbnail.png)](https://www.youtube.com/watch?v=aEAzCf3sJFE)
 
 ## Using Phraselet
 
@@ -48,6 +45,13 @@ JSON is Phraselet's lossless backup format. Phraselet accepts compatible schema 
 
 JSON imports accept files up to 32 MiB to accommodate formatted backups. The merged library still follows the 5,000-phrase and 8 MiB safeguards. Importing merges into the latest library and doesn't reset the complete-backup reminder. Captures, edits, tags, imports, archive changes, and deletions share a background write queue so that overlapping operations don't overwrite unrelated changes.
 
+## Load from source for development
+
+1. In Chrome, visit `chrome://extensions`.
+2. Enable **Developer mode**.
+3. Choose **Load unpacked**.
+4. Select this repository folder for the base build. For the 0.3.1 store build, first run `npm run package:nano` and select `dist/phraselet-nano` instead. Use a separate Chrome profile for testing.
+
 ## Packaging
 
 Run `npm run package:nano` to create `dist/phraselet-nano-0.3.1.zip`. This build uses Chrome’s built-in Gemini Nano on supported devices. It adds no host permissions or API credentials. See [release checks](RELEASE.md) before submission.
@@ -83,7 +87,7 @@ Run `npm run check` to syntax-check the extension scripts and execute the automa
 - [STORE_LISTING.md](STORE_LISTING.md): Contains the prepared listing copy and permission disclosures.
 - [PRIVACY.md](PRIVACY.md): The policy for the public base build.
 
-The [Phraselet website](https://phraselet-cards.dreamingbigdreams.chatgpt.site) hosts the public [privacy policy](https://phraselet-cards.dreamingbigdreams.chatgpt.site/privacy/) and [support page](https://phraselet-cards.dreamingbigdreams.chatgpt.site/support/).
+The [Phraselet website](https://poppyseedlabs.com/phraselet) hosts the public [privacy policy](https://poppyseedlabs.com/phraselet/privacy/) and [support page](https://poppyseedlabs.com/phraselet/support/).
 
 ## License
 
