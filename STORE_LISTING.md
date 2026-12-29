@@ -22,7 +22,7 @@ Save phrases as you read. Get optional on-device AI explanations grounded in the
 
 ## Product description
 
-Save words, idioms and striking sentences as you encounter them online. Highlight the text, then use a keyboard shortcut or right-click to save it with the surrounding passage and a link back to the source.
+Save words, idioms, quotes and striking sentences as you encounter them online. Highlight the text, then use a keyboard shortcut or right-click to save it with the surrounding passage and a link back to the source.
 
 Can’t recall the exact phrase? Search your library for a few words you remember from the passage. Group related phrases with tags, export them as Markdown or CSV, or back up your entire library as JSON.
 

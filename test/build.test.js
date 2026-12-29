@@ -59,6 +59,7 @@ test("base, Nano and AI development packages enforce their capability boundaries
   // Check the packaged imports. The background unit tests substitute this dependency.
   for (const [root, manifest] of [[baseRoot, baseManifest], [nanoRoot, nanoManifest], [aiRoot, aiManifest]]) {
     assert.equal(fs.existsSync(path.join(root, "eval")), false);
+    assert.equal(fs.existsSync(path.join(root, "mcp")), false);
     assert.equal(fs.existsSync(path.join(root, ".env.eval")), false);
     for (const asset of ["icon.svg", "source-serif-4.woff2", "OFL.txt", ...Object.values(manifest.icons).map(file => path.basename(file))]) {
       assert.ok(fs.statSync(path.join(root, "assets", asset)).size > 0);

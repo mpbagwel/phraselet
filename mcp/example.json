@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 3,
+  "exportedAt": "2026-12-22T00:00:00.000Z",
+  "cards": [
+    {
+      "id": "storm",
+      "selectedText": "in the offing",
+      "contextText": "With a storm in the offing, we cut the trip short and headed back to shore.",
+      "sourceTitle": "A morning on the water",
+      "sourceUrl": "https://example.org/water",
+      "createdAt": "2026-12-19T15:30:00.000Z",
+      "status": "current",
+      "tags": [
+        "Writing",
+        "Time"
+      ],
+      "note": ""
+    },
+    {
+      "id": "deadline",
+      "selectedText": "against the clock",
+      "contextText": "The editors worked against the clock to finish the Sunday edition.",
+      "sourceTitle": "On deadline",
+      "sourceUrl": "https://example.org/deadline",
+      "createdAt": "2026-12-21T10:00:00.000Z",
+      "status": "current",
+      "tags": [
+        "Time"
+      ],
+      "note": ""
+    },
+    {
+      "id": "edit",
+      "selectedText": "a light touch",
+      "contextText": "The essay needed a light touch, just a few cuts to the opening paragraph.",
+      "sourceTitle": "Notes from an editor",
+      "sourceUrl": "https://example.org/editing",
+      "createdAt": "2026-12-20T16:00:00.000Z",
+      "status": "archived",
+      "tags": [
+        "Writing"
+      ],
+      "note": ""
+    }
+  ]
+}
