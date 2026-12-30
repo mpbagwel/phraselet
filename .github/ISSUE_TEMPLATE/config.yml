@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: Report a security issue privately
-    url: https://github.com/mpbagwel/phraselet/security/policy
-    about: Read how to contact the maintainer before sharing sensitive details.
+    url: https://github.com/mpbagwel/phraselet/security/advisories/new
+    about: Send a confidential report to the maintainer through GitHub.
   - name: Phraselet support
     url: https://poppyseedlabs.com/phraselet/support/
     about: Get help with the Chrome extension.
