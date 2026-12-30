@@ -14,4 +14,4 @@ OpenAI processes submitted data under its applicable terms and privacy policies.
 
 Users can remove the stored API key in Settings, cancel an in-flight explanation, or remove a saved explanation without deleting the phrase. Cancellation attempts to stop the request and prevents its result from being saved; it cannot retract text already sent or guarantee that the provider avoids processing or billing it. Editing the phrase or context clears its existing explanation and cancels its in-flight request; the user must explicitly request a new one.
 
-Questions about this development build can be sent to [mpbagwell.dev@gmail.com](mailto:mpbagwell.dev@gmail.com).
+Questions about this development build can be sent to [support@poppyseedlabs.com](mailto:support@poppyseedlabs.com).

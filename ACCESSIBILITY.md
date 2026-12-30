@@ -14,4 +14,4 @@ The popup has a fixed width of 430 pixels. Long source titles and status message
 
 ## Report a barrier
 
-[File a bug](https://github.com/mpbagwel/phraselet/issues/new?template=bug_report.yml) or email [mpbagwell.dev@gmail.com](mailto:mpbagwell.dev@gmail.com). Tell us what you were trying to do and where you got stuck. If relevant, include your Chrome version, operating system, assistive technology and zoom level. A made-up phrase is enough.
+[File a bug](https://github.com/mpbagwel/phraselet/issues/new?template=bug_report.yml) or email [support@poppyseedlabs.com](mailto:support@poppyseedlabs.com). Tell us what you were trying to do and where you got stuck. If relevant, include your Chrome version, operating system, assistive technology and zoom level. A made-up phrase is enough.

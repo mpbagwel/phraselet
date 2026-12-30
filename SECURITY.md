@@ -2,7 +2,7 @@
 
 If you find a way to access someone’s library, capture page content without their consent or expose private data, **[report it privately on GitHub](https://github.com/mpbagwel/phraselet/security/advisories/new)**. Please keep details out of public issues and pull requests.
 
-If you can’t use GitHub, email [mpbagwell.dev@gmail.com](mailto:mpbagwell.dev@gmail.com) with the subject “Phraselet security report”.
+If you can’t use GitHub, email [support@poppyseedlabs.com](mailto:support@poppyseedlabs.com) with the subject “Phraselet security report”.
 
 Reports are welcome for the Chrome extension, the [MCP prototype](mcp/README.md) and development tools in this repository.
 

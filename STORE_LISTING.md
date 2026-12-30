@@ -4,7 +4,7 @@
 
 Publisher: mpbagwell.dev
 
-Support: [mpbagwell.dev@gmail.com](mailto:mpbagwell.dev@gmail.com)
+Support: [support@poppyseedlabs.com](mailto:support@poppyseedlabs.com)
 
 Website: [Phraselet](https://poppyseedlabs.com/phraselet/) · [Support page](https://poppyseedlabs.com/phraselet/support/)
 

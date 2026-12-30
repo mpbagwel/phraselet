@@ -2,7 +2,7 @@
 
 Last updated: December 20, 2026
 
-Phraselet is published by Phraselet. Support is available at [mpbagwell.dev@gmail.com](mailto:mpbagwell.dev@gmail.com).
+Phraselet is published by Phraselet. Support is available at [support@poppyseedlabs.com](mailto:support@poppyseedlabs.com).
 
 Phraselet saves selected words and phrases with their source context so you can organize and review them later. The extension does not use analytics, advertising, tracking pixels, developer-operated servers or remote AI services.
 
@@ -59,4 +59,4 @@ This policy may change when Phraselet's data practices or functionality change. 
 
 ## Contact
 
-For privacy or support questions, email [mpbagwell.dev@gmail.com](mailto:mpbagwell.dev@gmail.com).
+For privacy or support questions, email [support@poppyseedlabs.com](mailto:support@poppyseedlabs.com).

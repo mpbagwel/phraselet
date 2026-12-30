@@ -8,6 +8,6 @@ Everyone is welcome to ask questions, report problems and contribute to Phrasele
 
 ## Report a concern
 
-Email [mpbagwell.dev@gmail.com](mailto:mpbagwell.dev@gmail.com) privately. Describe what happened and include links if you can. You don’t need to confront anyone or post a public issue.
+Email [support@poppyseedlabs.com](mailto:support@poppyseedlabs.com) privately. Describe what happened and include links if you can. You don’t need to confront anyone or post a public issue.
 
 The maintainer will review the report and limit disclosure to what’s needed to address it. Depending on the severity and whether the behavior continues, the maintainer may ask someone to change their behavior, remove content or restrict participation.
