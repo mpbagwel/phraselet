@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a way to improve Phraselet.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use a made-up example. This request is public.
+        [Report security issues privately](https://github.com/mpbagwel/phraselet/security/policy).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Where does the current workflow get in your way?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What would help?
+      description: Describe the result you want and any workaround you use today.
