@@ -1,0 +1,28 @@
+name: Bug report
+description: Report a problem or an accessibility barrier in Phraselet.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Use sample data and leave out backups, private URLs and credentials.
+        [Report security issues privately](https://github.com/mpbagwel/phraselet/security/policy).
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce the problem?
+      description: Describe what you were trying to do and the steps you took.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Versions and setup
+      description: Include your Phraselet version or commit, Chrome or Node.js version, operating system and any relevant assistive technology.
+      placeholder: Chrome Web Store build, Chrome on Windows, keyboard only
